@@ -1,0 +1,2305 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="OFP Analyzer">
+<meta name="theme-color" content="#1b365d">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
+<link rel="icon" type="image/svg+xml" href="./icon.svg">
+<title>OFP Analyzer (iPad Offline PWA)</title>
+<style>
+  :root {
+    --navy: #1b365d;
+    --navy-2: #2c5282;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --green-bg: #ecfdf5;
+    --green-bd: #10b981;
+    --green-tx: #065f46;
+    --red-bg: #fef2f2;
+    --red-tx: #991b1b;
+    --pln-bg: #eff6ff;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    padding: 16px;
+    padding-top: max(16px, env(safe-area-inset-top));
+    padding-bottom: max(24px, env(safe-area-inset-bottom));
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  .container { max-width: 1360px; margin: 0 auto; }
+  .hero {
+    background: linear-gradient(135deg, var(--navy), var(--navy-2));
+    color: #fff;
+    padding: 20px 24px;
+    border-radius: 14px;
+    margin-bottom: 16px;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.14);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  .hero h1 { margin: 0 0 4px 0; font-size: 21px; letter-spacing: 0.3px; }
+  .hero .sub { font-size: 12.5px; opacity: 0.9; }
+  .hero-badges { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .pill-pwa {
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    color: #f8fafc;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 6px 12px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .pill-pwa.ready {
+    background: rgba(16, 185, 129, 0.25);
+    border-color: rgba(110, 231, 183, 0.7);
+    color: #ecfdf5;
+  }
+  .pill-pwa.offline {
+    background: rgba(245, 158, 11, 0.28);
+    border-color: rgba(252, 211, 77, 0.8);
+    color: #fffbeb;
+  }
+  .btn-danger-ghost {
+    background: #fff;
+    color: #b91c1c;
+    border: 1.5px solid #fecaca;
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn-danger-ghost:disabled { opacity: 0.45; cursor: not-allowed; }
+  .pill-local {
+    background: rgba(16, 185, 129, 0.22);
+    border: 1px solid rgba(110, 231, 183, 0.65);
+    color: #ecfdf5;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 6px 12px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .panel {
+    background: var(--card);
+    border-radius: 14px;
+    padding: 18px 20px;
+    margin-bottom: 16px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+  }
+  .panel h2 {
+    margin: 0 0 12px 0;
+    font-size: 16.5px;
+    color: var(--navy);
+    border-bottom: 2px solid var(--border);
+    padding-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .panel h3 { margin: 16px 0 8px 0; font-size: 14.5px; color: #334155; }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+  .tab-btn {
+    border: 1.5px solid var(--border);
+    background: #f8fafc;
+    color: var(--text);
+    padding: 9px 16px;
+    border-radius: 10px;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .tab-btn.active {
+    background: var(--navy);
+    color: #fff;
+    border-color: var(--navy);
+  }
+
+  /* Dropzone */
+  .dropzone {
+    border: 2px dashed #94a3b8;
+    border-radius: 12px;
+    padding: 26px 16px;
+    text-align: center;
+    background: #f8fafc;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .dropzone.dragover { background: #eff6ff; border-color: #2563eb; }
+  .dropzone .icon { font-size: 32px; margin-bottom: 6px; }
+  .dropzone .title { font-size: 15px; font-weight: 700; color: var(--navy); }
+  .dropzone .hint { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+  .file-btn {
+    display: inline-block;
+    margin-top: 12px;
+    background: var(--navy-2);
+    color: #fff;
+    padding: 10px 20px;
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 14px;
+    border: none;
+    cursor: pointer;
+  }
+  #fileInput { display: none; }
+
+  textarea#rawText {
+    width: 100%;
+    min-height: 150px;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    resize: vertical;
+  }
+
+  /* Controls Grid */
+  .controls-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+    gap: 10px;
+    margin-top: 14px;
+  }
+  .ctrl label {
+    display: block;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #475569;
+    margin-bottom: 4px;
+  }
+  .ctrl input, .ctrl select {
+    width: 100%;
+    padding: 9px 10px;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 14px;
+    background: #fff;
+    color: var(--text);
+  }
+  .action-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 14px;
+    align-items: center;
+  }
+  .btn-primary {
+    background: #059669;
+    color: #fff;
+    border: none;
+    padding: 11px 22px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn-primary:active { transform: scale(0.98); }
+  .btn-secondary {
+    background: #fff;
+    color: var(--navy);
+    border: 1.5px solid #cbd5e1;
+    padding: 10px 16px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn-secondary:disabled { opacity: 0.45; cursor: not-allowed; }
+  .status-msg {
+    font-size: 13px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    margin-top: 12px;
+    display: none;
+  }
+  .status-msg.info { display: block; background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; }
+  .status-msg.ok { display: block; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+  .status-msg.err { display: block; background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+
+  /* Summary Cards */
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .card {
+    background: var(--card);
+    padding: 13px 15px;
+    border-radius: 12px;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06);
+    border-left: 4px solid var(--navy-2);
+  }
+  .card .k { font-size: 11px; color: var(--muted); font-weight: 700; text-transform: uppercase; }
+  .card .v { font-size: 19px; font-weight: 800; color: #0f172a; margin-top: 2px; }
+  .card .s { font-size: 11.5px; color: #475569; margin-top: 2px; }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table.data-table { width: 100%; border-collapse: collapse; font-size: 12.5px; min-width: 760px; }
+  table.data-table th {
+    background: #1e293b;
+    color: #fff;
+    padding: 9px 7px;
+    text-align: center;
+    font-weight: 600;
+    border: 1px solid #334155;
+    position: sticky;
+    top: 0;
+  }
+  table.data-table td {
+    padding: 8px 7px;
+    text-align: center;
+    border: 1px solid var(--border);
+    vertical-align: middle;
+  }
+  table.data-table tr.pln-row { background: var(--pln-bg); }
+  td.best-cell, tr.best-cell td {
+    background: var(--green-bg) !important;
+  }
+  td.best-cell { box-shadow: inset 0 0 0 2px var(--green-bd); }
+  td.warn-cell { background: var(--red-bg) !important; color: var(--red-tx); }
+
+  .time-main { font-size: 14.5px; font-weight: 800; }
+  .sub-min { font-size: 11px; font-weight: 600; color: #475569; }
+  .diff-line { font-size: 12px; font-weight: 700; margin-top: 2px; }
+  .pos-fast { color: #047857; }
+  .neg-slow { color: #b91c1c; }
+  .meta-line { font-size: 11px; color: #64748b; }
+  .seg-detail { margin-top: 5px; color: #334155; line-height: 1.5; font-size: 12px; }
+
+  .badge {
+    display: inline-block;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    vertical-align: middle;
+  }
+  .b-best { background: #059669; color: #fff; }
+  .b-pln { background: #2563eb; color: #fff; }
+  .b-warn { background: #dc2626; color: #fff; }
+  .b-neutral { background: #64748b; color: #fff; }
+
+  .w-main { font-weight: 700; font-size: 12px; white-space: nowrap; }
+  .w-sub { font-size: 11px; white-space: nowrap; }
+  .wp-col { background: #f8fafc; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; font-weight: 700; }
+  .tropo-col { background: #f8fafc; font-size: 12px; color: #334155; white-space: nowrap; }
+  .cd-pill {
+    display: inline-block;
+    padding: 3px 7px;
+    margin: 2px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .legend {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+    font-size: 12px;
+  }
+  .note { font-size: 12px; color: #475569; margin-top: 10px; }
+  .charts-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 16px;
+    margin-top: 14px;
+  }
+  .chart-box {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    background: #fcfdff;
+  }
+  .chart-box h4 { margin: 0 0 8px 0; font-size: 13.5px; color: var(--navy); }
+  #resultsRoot { display: none; }
+
+  @media (max-width: 640px) {
+    body { padding: 10px; }
+    .hero h1 { font-size: 18px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="hero">
+    <div>
+      <h1>✈ OFP Performance &amp; Step-Profile Analyzer</h1>
+      <div class="sub">iPad Safari オフラインPWA版 — 機内モード起動対応・PDF端末内解析・高度別性能・ISA偏差・Step最適化</div>
+    </div>
+    <div class="hero-badges">
+      <div class="pill-local">🔒 端末内完結 / 外部送信なし</div>
+      <div class="pill-pwa" id="pwaStatusBadge">⏳ オフライン準備確認中...</div>
+    </div>
+  </div>
+
+  <!-- Input & Parameters Panel -->
+  <div class="panel">
+    <h2>① OFP 入力 &amp; 計算条件</h2>
+    <div class="tabs">
+      <button type="button" class="tab-btn active" id="tabPdf" onclick="switchInputTab('pdf')">📄 PDFファイルを直接読込</button>
+      <button type="button" class="tab-btn" id="tabText" onclick="switchInputTab('text')">📋 テキスト貼り付け（バックアップ）</button>
+    </div>
+
+    <div id="panePdf">
+      <div class="dropzone" id="dropzone">
+        <div class="icon">📂</div>
+        <div class="title" id="dropTitle">OFPのPDFファイルを選択（またはドロップ）</div>
+        <div class="hint">iPad「ファイル」アプリから選択可能。内蔵ピュアJSエンジンによりオフラインでもPDFを端末内で直接解析します。</div>
+        <button type="button" class="file-btn" id="pickFileBtn">PDFを選択する</button>
+        <input type="file" id="fileInput" accept="application/pdf,.pdf">
+      </div>
+    </div>
+
+    <div id="paneText" style="display:none;">
+      <textarea id="rawText" placeholder="OFP PDFのテキストをここに貼り付けて「再計算 / 解析実行」を押してください。"></textarea>
+    </div>
+
+    <div class="controls-grid">
+      <div class="ctrl">
+        <label for="presetAircraft">機材プリセット (VMO/MMO)</label>
+        <select id="presetAircraft" onchange="applyPreset()">
+          <option value="A350" selected>A350 (340kt / M0.89)</option>
+          <option value="B787">B787 (360kt / M0.90)</option>
+          <option value="B777">B777 (330kt / M0.89)</option>
+          <option value="B767">B767 (360kt / M0.86)</option>
+          <option value="B737">B737 (340kt / M0.82)</option>
+          <option value="CUSTOM">カスタム</option>
+        </select>
+      </div>
+      <div class="ctrl">
+        <label for="inpIas">巡航 IAS (kt)</label>
+        <input type="number" id="inpIas" value="325" min="220" max="380" step="1">
+      </div>
+      <div class="ctrl">
+        <label for="inpMach">巡航 Mach</label>
+        <input type="number" id="inpMach" value="0.85" min="0.65" max="0.95" step="0.01">
+      </div>
+      <div class="ctrl">
+        <label for="inpVmo">VMO 制限 (kt)</label>
+        <input type="number" id="inpVmo" value="340" min="250" max="400" step="1">
+      </div>
+      <div class="ctrl">
+        <label for="inpMmo">MMO 制限</label>
+        <input type="number" id="inpMmo" value="0.89" min="0.75" max="0.96" step="0.01">
+      </div>
+      <div class="ctrl">
+        <label for="inpMinStep">STEP間 最小巡航 (分)</label>
+        <input type="number" id="inpMinStep" value="10" min="5" max="60" step="1">
+      </div>
+      <div class="ctrl">
+        <label for="inpMaxStep">1回最大STEP幅 (ft)</label>
+        <select id="inpMaxStep">
+          <option value="2000">2,000 ft</option>
+          <option value="4000" selected>4,000 ft（標準）</option>
+          <option value="6000">6,000 ft</option>
+          <option value="0">制限なし</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="action-bar">
+      <button type="button" class="btn-primary" id="runBtn" onclick="runAnalysisFromCurrent()">▶ 解析 / 再計算を実行</button>
+      <button type="button" class="btn-secondary" id="exportHtmlBtn" onclick="exportStandaloneHtml()" disabled>💾 結果HTMLを保存</button>
+      <button type="button" class="btn-secondary" id="exportCsvBtn" onclick="exportCsv()" disabled>📊 比較表CSVを保存</button>
+      <button type="button" class="btn-danger-ghost" id="clearDataBtn" onclick="clearLoadedData()" disabled>🧹 データをクリア</button>
+      <button type="button" class="btn-secondary" id="refreshPwaBtn" onclick="refreshPwaCache()" style="display:none;">🔄 キャッシュ更新</button>
+    </div>
+
+    <div id="statusMsg" class="status-msg"></div>
+  </div>
+
+  <!-- Results Area -->
+  <div id="resultsRoot">
+    <div class="cards" id="summaryCards"></div>
+
+    <div class="panel">
+      <h2>
+        <span>②・③ 高度別 AVG WF・AVG GS・AIR DIST &amp; FLT TIME 比較（PLN対比）</span>
+        <span class="meta-line" id="compSubtitle"></span>
+      </h2>
+      <div class="table-wrap" id="flTableWrap"></div>
+      <div class="charts-grid">
+        <div class="chart-box">
+          <h4>高度別 予想飛行時間（FLT TIME, 分）</h4>
+          <div id="chartTime"></div>
+        </div>
+        <div class="chart-box">
+          <h4>高度別 巡航平均対地速度（CRZ AVG GS, kt）</h4>
+          <div id="chartGs"></div>
+        </div>
+      </div>
+      <div class="note" id="compNote"></div>
+    </div>
+
+    <div class="panel">
+      <h2>⑥ Step CLB・Step DES 時間短縮プロファイル最適化</h2>
+      <div id="stepWrap"></div>
+      <div class="note" id="stepNote"></div>
+    </div>
+
+    <div class="panel">
+      <h2>④ 上層風・気温予報データ（ISA標準大気偏差 寒暖グラデーション）</h2>
+      <div class="legend" id="isaLegend"></div>
+      <div class="table-wrap" id="windTableWrap"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+/* ============================================================================
+ * 1. 大気・航空力学計算 (ISA / CAS-Mach-TAS / Wind Triangle)
+ * ============================================================================ */
+const A0_KT = 661.4786;
+
+function isaTempC(fl) {
+  const hFt = fl * 100.0;
+  return hFt <= 36089.24 ? (15.0 - 0.0019812 * hFt) : -56.5;
+}
+
+function isaDelta(fl) {
+  const hFt = fl * 100.0;
+  if (hFt <= 36089.24) {
+    return Math.pow(1.0 - 6.8755856e-6 * hFt, 5.2558797);
+  }
+  return 0.2233611 * Math.exp(-4.806346e-5 * (hFt - 36089.24));
+}
+
+function speedOfSoundKt(oatC) {
+  return 38.967854 * Math.sqrt(Math.max(oatC + 273.15, 100.0));
+}
+
+function machToCas(mach, fl) {
+  const delta = isaDelta(fl);
+  const qcP0 = delta * (Math.pow(1.0 + 0.2 * mach * mach, 3.5) - 1.0);
+  return A0_KT * Math.sqrt(5.0 * (Math.pow(qcP0 + 1.0, 2.0 / 7.0) - 1.0));
+}
+
+function casToMach(casKt, fl) {
+  const delta = isaDelta(fl);
+  const qcP0 = Math.pow(1.0 + 0.2 * Math.pow(casKt / A0_KT, 2), 3.5) - 1.0;
+  return Math.sqrt(5.0 * (Math.pow(qcP0 / delta + 1.0, 2.0 / 7.0) - 1.0));
+}
+
+function calcWindTriangle(tas, tcDeg, wdirDeg, wspd) {
+  const rad = (wdirDeg - tcDeg) * Math.PI / 180.0;
+  const wHead = wspd * Math.cos(rad);
+  const wCross = wspd * Math.sin(rad);
+  if (Math.abs(wCross) >= tas) {
+    return { gs: Math.max(1.0, tas - wspd), wf: -wspd };
+  }
+  const gs = Math.max(1.0, Math.sqrt(tas * tas - wCross * wCross) - wHead);
+  return { gs, wf: gs - tas };
+}
+
+function fmtWf(wf) {
+  const v = Math.round(wf);
+  const s = String(Math.abs(v)).padStart(3, "0");
+  return v >= 0 ? "P" + s : "M" + s;
+}
+
+function fmtHhmm(minutes) {
+  const totalMin = Math.round(minutes);
+  const sign = totalMin < 0 ? "-" : "";
+  const absM = Math.abs(totalMin);
+  return `${sign}${String(Math.floor(absM / 60)).padStart(2, "0")}:${String(absM % 60).padStart(2, "0")}`;
+}
+
+function fmtMmssDiff(diffMin) {
+  const sec = Math.round(diffMin * 60.0);
+  const sign = sec > 0 ? "+" : (sec < 0 ? "-" : "±");
+  const absS = Math.abs(sec);
+  return `${sign}${String(Math.floor(absS / 60)).padStart(2, "0")}:${String(absS % 60).padStart(2, "0")}`;
+}
+
+function fmtSigned(val, dec = 1) {
+  const n = Number(val);
+  return (n >= 0 ? "+" : "") + n.toFixed(dec);
+}
+
+function isaDevToRgb(isaDev, maxAbs = 15.0) {
+  const clamped = Math.max(-maxAbs, Math.min(maxAbs, isaDev));
+  const ratio = clamped / maxAbs;
+  let r, g, b;
+  if (ratio < 0) {
+    const t = -ratio;
+    r = Math.round(255 - t * (255 - 59));
+    g = Math.round(255 - t * (255 - 130));
+    b = Math.round(255 - t * (255 - 214));
+  } else {
+    const t = ratio;
+    r = Math.round(255 - t * (255 - 220));
+    g = Math.round(255 - t * (255 - 76));
+    b = Math.round(255 - t * (255 - 70));
+  }
+  return [r, g, b];
+}
+
+function rgbToHex([r, g, b]) {
+  return [r, g, b].map(x => x.toString(16).padStart(2, "0").toUpperCase()).join("");
+}
+
+function textColorForBg([r, g, b]) {
+  const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+  return lum < 145 ? "FFFFFF" : "1F2937";
+}
+
+function escHtml(s) {
+  return String(s ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+/* ============================================================================
+ * 2. 完全オフライン内蔵ピュアJS PDFパーサー (DecompressionStream + ToUnicode)
+ * ============================================================================ */
+const GLYPH_MAP = (() => {
+  const m = {
+    space: " ", exclam: "!", quotedbl: '"', numbersign: "#", dollar: "$",
+    percent: "%", ampersand: "&", quotesingle: "'", parenleft: "(", parenright: ")",
+    asterisk: "*", plus: "+", comma: ",", hyphen: "-", period: ".", slash: "/",
+    zero: "0", one: "1", two: "2", three: "3", four: "4",
+    five: "5", six: "6", seven: "7", eight: "8", nine: "9",
+    colon: ":", semicolon: ";", less: "<", equal: "=", greater: ">", question: "?",
+    at: "@", bracketleft: "[", backslash: "\\", bracketright: "]", underscore: "_"
+  };
+  for (let c = 65; c <= 90; c++) m[String.fromCharCode(c)] = String.fromCharCode(c);
+  for (let c = 97; c <= 122; c++) m[String.fromCharCode(c)] = String.fromCharCode(c);
+  return m;
+})();
+
+function bytesToLatin1(u8) {
+  let out = "";
+  const chunk = 0x8000;
+  for (let i = 0; i < u8.length; i += chunk) {
+    out += String.fromCharCode.apply(null, u8.subarray(i, i + chunk));
+  }
+  return out;
+}
+
+async function inflateBytes(u8) {
+  if (typeof DecompressionStream === "undefined") {
+    throw new Error("このブラウザはDecompressionStream未対応です（iPadOS 16.4以上推奨）。テキスト貼り付けモードをご利用ください。");
+  }
+  for (const fmt of ["deflate", "deflate-raw"]) {
+    try {
+      const ds = new DecompressionStream(fmt);
+      const writer = ds.writable.getWriter();
+      writer.write(u8);
+      writer.close();
+      const resp = new Response(ds.readable);
+      const ab = await resp.arrayBuffer();
+      return new Uint8Array(ab);
+    } catch (_) {
+      // try next format
+    }
+  }
+  throw new Error("FlateDecodeストリームの展開に失敗しました。");
+}
+
+function parseCMap(cmapText) {
+  const mp = new Map();
+  let keyWidth = 4;
+  const bfcharRe = /beginbfchar([\s\S]*?)endbfchar/g;
+  let m;
+  while ((m = bfcharRe.exec(cmapText)) !== null) {
+    const pairRe = /<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>/g;
+    let pm;
+    while ((pm = pairRe.exec(m[1])) !== null) {
+      const k = pm[1].toUpperCase();
+      keyWidth = k.length;
+      const vHex = pm[2];
+      let ch = "";
+      for (let i = 0; i < vHex.length; i += 4) {
+        const code = parseInt(vHex.slice(i, i + 4), 16);
+        ch += (code === 0x00A0) ? " " : String.fromCharCode(code);
+      }
+      mp.set(k, ch);
+    }
+  }
+  const bfrangeRe = /beginbfrange([\s\S]*?)endbfrange/g;
+  while ((m = bfrangeRe.exec(cmapText)) !== null) {
+    for (const line of m[1].split(/\r?\n/)) {
+      const rm = line.match(/^\s*<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>/);
+      if (rm) {
+        const s = parseInt(rm[1], 16);
+        const e = parseInt(rm[2], 16);
+        const dst = parseInt(rm[3], 16);
+        const w = rm[1].length;
+        keyWidth = w;
+        for (let code = s; code <= e; code++) {
+          const chCode = dst + (code - s);
+          mp.set(code.toString(16).toUpperCase().padStart(w, "0"), chCode === 0x00A0 ? " " : String.fromCharCode(chCode));
+        }
+      }
+    }
+  }
+  return { map: mp, keyWidth };
+}
+
+function parseDifferences(encText) {
+  const mp = new Map();
+  const m = encText.match(/\/Differences\s*\[([\s\S]*?)\]/);
+  if (!m) return mp;
+  const tokens = m[1].match(/\d+|\/[A-Za-z0-9._-]+/g) || [];
+  let cur = 0;
+  for (const tok of tokens) {
+    if (tok.startsWith("/")) {
+      const name = tok.slice(1);
+      mp.set(cur, GLYPH_MAP[name] ?? (name.length === 1 ? name : " "));
+      cur++;
+    } else {
+      cur = parseInt(tok, 10);
+    }
+  }
+  return mp;
+}
+
+async function extractPdfPagesPureJS(arrayBuffer) {
+  const u8 = new Uint8Array(arrayBuffer);
+  const rawStr = bytesToLatin1(u8);
+
+  if (rawStr.includes("/ObjStm")) {
+    throw new Error("OBJSTM_UNSUPPORTED");
+  }
+
+  // Locate indirect objects: "<num> <gen> obj ... endobj"
+  const objs = new Map();
+  const objRe = /(\d+)\s+(\d+)\s+obj\b/g;
+  let om;
+  while ((om = objRe.exec(rawStr)) !== null) {
+    const num = parseInt(om[1], 10);
+    const start = om.index + om[0].length;
+    const end = rawStr.indexOf("endobj", start);
+    if (end !== -1) {
+      objs.set(num, { start, end, str: rawStr.slice(start, end) });
+    }
+  }
+
+  async function getStreamBytes(objNum) {
+    const obj = objs.get(objNum);
+    if (!obj) return null;
+    const ms = /stream\r?\n/.exec(obj.str);
+    if (!ms) return null;
+    const me = obj.str.lastIndexOf("endstream");
+    if (me === -1) return null;
+    const absStart = obj.start + ms.index + ms[0].length;
+    let absEnd = obj.start + me;
+    while (absEnd > absStart && (u8[absEnd - 1] === 10 || u8[absEnd - 1] === 13)) {
+      absEnd--;
+    }
+    const slice = u8.slice(absStart, absEnd);
+    const header = obj.str.slice(0, ms.index);
+    if (header.includes("/FlateDecode")) {
+      return await inflateBytes(slice);
+    }
+    return slice;
+  }
+
+  // Walk /Catalog -> /Pages -> /Kids -> /Page
+  const pageObjs = [];
+  function walkPages(num) {
+    const obj = objs.get(num);
+    if (!obj) return;
+    if (/\/Type\s*\/Pages\b/.test(obj.str)) {
+      const mk = obj.str.match(/\/Kids\s*\[([\s\S]*?)\]/);
+      if (mk) {
+        const refRe = /(\d+)\s+\d+\s+R/g;
+        let rm;
+        while ((rm = refRe.exec(mk[1])) !== null) walkPages(parseInt(rm[1], 10));
+      }
+    } else if (/\/Type\s*\/Page\b/.test(obj.str)) {
+      pageObjs.push(num);
+    }
+  }
+
+  for (const [num, obj] of objs.entries()) {
+    if (/\/Type\s*\/Catalog\b/.test(obj.str)) {
+      const mp = obj.str.match(/\/Pages\s+(\d+)\s+\d+\s+R/);
+      if (mp) {
+        walkPages(parseInt(mp[1], 10));
+        break;
+      }
+    }
+  }
+  if (pageObjs.length === 0) {
+    throw new Error("PDFのページ構造が見つかりませんでした。");
+  }
+
+  const cmapCache = new Map();
+  const diffCache = new Map();
+
+  function mulMat(m1, m2) {
+    return [
+      m1[0]*m2[0] + m1[1]*m2[2],
+      m1[0]*m2[1] + m1[1]*m2[3],
+      m1[2]*m2[0] + m1[3]*m2[2],
+      m1[2]*m2[1] + m1[3]*m2[3],
+      m1[4]*m2[0] + m1[5]*m2[2] + m2[4],
+      m1[4]*m2[1] + m1[5]*m2[3] + m2[5]
+    ];
+  }
+
+  function decodeHex(hexStr, finfo) {
+    const clean = hexStr.replace(/\s+/g, "").toUpperCase();
+    let out = "";
+    if (finfo && finfo.cmap) {
+      const kw = finfo.cmap.keyWidth || 4;
+      for (let i = 0; i < clean.length; i += kw) {
+        const ch = finfo.cmap.map.get(clean.slice(i, i + kw));
+        if (ch !== undefined) out += ch;
+      }
+      return out;
+    }
+    for (let i = 0; i < clean.length; i += 2) {
+      const b = parseInt(clean.slice(i, i + 2), 16);
+      if (finfo && finfo.diff && finfo.diff.has(b)) out += finfo.diff.get(b);
+      else if (b >= 32 && b <= 126) out += String.fromCharCode(b);
+    }
+    return out;
+  }
+
+  function decodeLit(litStr, finfo) {
+    let out = "";
+    for (let i = 0; i < litStr.length; ) {
+      let b;
+      if (litStr[i] === "\\" && i + 1 < litStr.length) {
+        const nxt = litStr[i + 1];
+        if (nxt >= "0" && nxt <= "7") {
+          const mo = litStr.slice(i + 1, i + 4).match(/^[0-7]{1,3}/);
+          b = parseInt(mo[0], 8);
+          i += 1 + mo[0].length;
+        } else {
+          const esc = { n: 10, r: 13, t: 9, b: 8, f: 12 };
+          b = esc[nxt] ?? nxt.charCodeAt(0);
+          i += 2;
+        }
+      } else {
+        b = litStr.charCodeAt(i);
+        i++;
+      }
+      out += (finfo && finfo.diff && finfo.diff.has(b)) ? finfo.diff.get(b) : String.fromCharCode(b);
+    }
+    return out;
+  }
+
+  const pagesText = [];
+  for (const pNum of pageObjs) {
+    const pStr = objs.get(pNum).str;
+    let resStr = pStr;
+    const mRes = pStr.match(/\/Resources\s+(\d+)\s+\d+\s+R/);
+    if (mRes && objs.has(parseInt(mRes[1], 10))) {
+      resStr = objs.get(parseInt(mRes[1], 10)).str;
+    }
+
+    // Load fonts on this page
+    const fonts = new Map();
+    const mFont = resStr.match(/\/Font\s*<<([\s\S]*?)>>/);
+    if (mFont) {
+      const fRe = /(\/[A-Za-z0-9_+-]+)\s+(\d+)\s+\d+\s+R/g;
+      let fm;
+      while ((fm = fRe.exec(mFont[1])) !== null) {
+        const fname = fm[1];
+        const fref = parseInt(fm[2], 10);
+        const fObj = objs.get(fref);
+        if (!fObj) continue;
+        const info = { cmap: null, diff: null };
+        const mTu = fObj.str.match(/\/ToUnicode\s+(\d+)\s+\d+\s+R/);
+        if (mTu) {
+          const tuNum = parseInt(mTu[1], 10);
+          if (!cmapCache.has(tuNum)) {
+            const sBytes = await getStreamBytes(tuNum);
+            cmapCache.set(tuNum, sBytes ? parseCMap(bytesToLatin1(sBytes)) : null);
+          }
+          info.cmap = cmapCache.get(tuNum);
+        }
+        const mEnc = fObj.str.match(/\/Encoding\s+(\d+)\s+\d+\s+R/);
+        if (mEnc) {
+          const encNum = parseInt(mEnc[1], 10);
+          if (!diffCache.has(encNum)) {
+            const eObj = objs.get(encNum);
+            diffCache.set(encNum, eObj ? parseDifferences(eObj.str) : null);
+          }
+          info.diff = diffCache.get(encNum);
+        }
+        fonts.set(fname, info);
+      }
+    }
+
+    // Gather content streams
+    const cRefs = [];
+    const mCa = pStr.match(/\/Contents\s*\[([\s\S]*?)\]/);
+    if (mCa) {
+      const rRe = /(\d+)\s+\d+\s+R/g;
+      let rm;
+      while ((rm = rRe.exec(mCa[1])) !== null) cRefs.push(parseInt(rm[1], 10));
+    } else {
+      const mC = pStr.match(/\/Contents\s+(\d+)\s+\d+\s+R/);
+      if (mC) cRefs.push(parseInt(mC[1], 10));
+    }
+
+    let contentStr = "";
+    for (const cr of cRefs) {
+      const sb = await getStreamBytes(cr);
+      if (sb) contentStr += bytesToLatin1(sb) + "\n";
+    }
+
+    // Scan graphics state & text operators
+    let ctm = [1, 0, 0, 1, 0, 0];
+    const stack = [];
+    let tm = [1, 0, 0, 1, 0, 0];
+    let curFont = null;
+    let curFsize = 10.0;
+    const items = [];
+
+    for (const rawLn of contentStr.split(/\r?\n/)) {
+      const ln = rawLn.trim();
+      if (!ln) continue;
+      if (ln === "q") {
+        stack.push(ctm.slice());
+      } else if (ln === "Q") {
+        if (stack.length) ctm = stack.pop();
+      } else if (ln === "BT") {
+        tm = [1, 0, 0, 1, 0, 0];
+      } else if (ln.endsWith(" cm")) {
+        const p = ln.slice(0, -3).trim().split(/\s+/).map(Number);
+        if (p.length === 6 && p.every(Number.isFinite)) ctm = mulMat(p, ctm);
+      } else if (ln.endsWith(" Tf")) {
+        const p = ln.slice(0, -3).trim().split(/\s+/);
+        if (p.length >= 2) {
+          curFont = fonts.get(p[0]) || null;
+          const sz = parseFloat(p[1]);
+          if (Number.isFinite(sz)) curFsize = sz;
+        }
+      } else if (ln.endsWith(" Tm")) {
+        const p = ln.slice(0, -3).trim().split(/\s+/).map(Number);
+        if (p.length === 6 && p.every(Number.isFinite)) tm = p;
+      } else if (ln.endsWith(" Td") || ln.endsWith(" TD")) {
+        const p = ln.slice(0, -3).trim().split(/\s+/).map(Number);
+        if (p.length === 2 && p.every(Number.isFinite)) tm = mulMat([1, 0, 0, 1, p[0], p[1]], tm);
+      } else if (ln.endsWith("TJ") || ln.endsWith("Tj")) {
+        const fullM = mulMat(tm, ctm);
+        const x = fullM[4], y = fullM[5];
+        const fsz = Math.max(Math.abs(curFsize * fullM[0]), 6.0);
+        let txt = "";
+        if (ln.endsWith("TJ")) {
+          const i0 = ln.indexOf("["), i1 = ln.lastIndexOf("]");
+          if (i0 !== -1 && i1 > i0) {
+            const arr = ln.slice(i0 + 1, i1);
+            const tokRe = /<([0-9A-Fa-f]+)>|\(([^)]*)\)|(-?\d+(?:\.\d+)?)/g;
+            let tm2;
+            while ((tm2 = tokRe.exec(arr)) !== null) {
+              if (tm2[1] !== undefined) txt += decodeHex(tm2[1], curFont);
+              else if (tm2[2] !== undefined) txt += decodeLit(tm2[2], curFont);
+              else if (tm2[3] !== undefined && parseFloat(tm2[3]) < -200) txt += " ";
+            }
+          }
+        } else {
+          const mh = ln.match(/<([0-9A-Fa-f]+)>/);
+          const ml = ln.match(/\((.*)\)/);
+          if (mh) txt = decodeHex(mh[1], curFont);
+          else if (ml) txt = decodeLit(ml[1], curFont);
+        }
+        if (txt.trim()) {
+          items.push({ x, y, txt, fsz });
+        }
+      }
+    }
+
+    // Group items into lines by Y (PDF Y increases upwards -> sort descending Y)
+    items.sort((a, b) => (b.y - a.y) || (a.x - b.x));
+    const rows = [];
+    for (const it of items) {
+      let placed = false;
+      for (const r of rows) {
+        if (Math.abs(r.y - it.y) <= 3.2) {
+          r.items.push(it);
+          placed = true;
+          break;
+        }
+      }
+      if (!placed) rows.push({ y: it.y, items: [it] });
+    }
+    rows.sort((a, b) => b.y - a.y);
+
+    const outLines = [];
+    for (const r of rows) {
+      r.items.sort((a, b) => a.x - b.x);
+      let lineStr = "";
+      let prevEnd = null;
+      for (const it of r.items) {
+        if (prevEnd !== null) {
+          const gap = it.x - prevEnd;
+          if (gap > it.fsz * 0.35) {
+            lineStr += " ".repeat(Math.max(1, Math.round(gap / (it.fsz * 0.45))));
+          }
+        }
+        lineStr += it.txt;
+        prevEnd = it.x + it.txt.length * it.fsz * 0.50;
+      }
+      outLines.push(lineStr.trimEnd());
+    }
+    pagesText.push(outLines.join("\n"));
+  }
+  return pagesText;
+}
+
+/* Optional PDF.js fallback (only invoked if pure-JS parser encounters /ObjStm) */
+async function loadPdfJsFallback() {
+  if (window.pdfjsLib) return window.pdfjsLib;
+  const urls = [
+    "./pdf.min.js",
+    "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js",
+    "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"
+  ];
+  for (const url of urls) {
+    try {
+      await new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = url;
+        s.onload = resolve;
+        s.onerror = reject;
+        document.head.appendChild(s);
+      });
+      if (window.pdfjsLib) {
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+          url.replace("pdf.min.js", "pdf.worker.min.js");
+        return window.pdfjsLib;
+      }
+    } catch (_) {}
+  }
+  throw new Error("圧縮オブジェクト形式PDFの読込に必要なPDF.jsがロードできませんでした（オフライン環境）。テキスト貼り付けタブをご利用ください。");
+}
+
+async function extractPdfPagesViaPdfJs(arrayBuffer) {
+  const pdfjs = await loadPdfJsFallback();
+  const doc = await pdfjs.getDocument({ data: arrayBuffer }).promise;
+  const pagesText = [];
+  for (let p = 1; p <= doc.numPages; p++) {
+    const page = await doc.getPage(p);
+    const tc = await page.getTextContent();
+    const rows = [];
+    for (const item of tc.items) {
+      if (!item.str || !item.str.trim()) continue;
+      const x = item.transform[4];
+      const y = item.transform[5];
+      const fsz = Math.max(Math.abs(item.transform[0]) || 10, 6);
+      const w = item.width || (item.str.length * fsz * 0.5);
+      let placed = false;
+      for (const r of rows) {
+        if (Math.abs(r.y - y) <= 3.5) {
+          r.items.push({ x, y, w, fsz, str: item.str });
+          placed = true;
+          break;
+        }
+      }
+      if (!placed) rows.push({ y, items: [{ x, y, w, fsz, str: item.str }] });
+    }
+    rows.sort((a, b) => b.y - a.y);
+    const lines = rows.map(r => {
+      r.items.sort((a, b) => a.x - b.x);
+      let s = "", prevEnd = null;
+      for (const it of r.items) {
+        if (prevEnd !== null) {
+          const gap = it.x - prevEnd;
+          if (gap > it.fsz * 0.28) s += " ".repeat(Math.max(1, Math.round(gap / (it.fsz * 0.45))));
+        }
+        s += it.str;
+        prevEnd = it.x + it.w;
+      }
+      return s.trimEnd();
+    });
+    pagesText.push(lines.join("\n"));
+  }
+  return pagesText;
+}
+
+/* ============================================================================
+ * 3. OFP テキストパーサー (Python版 ofp_analyzer.py と同一仕様)
+ * ============================================================================ */
+function parseOfpPages(pagesText, sourceName) {
+  const ofp = {
+    sourceFile: sourceName || "Pasted Text",
+    flightNo: "UNKNOWN",
+    dep: "",
+    arr: "",
+    dof: "",
+    reg: "",
+    aircraft: "",
+    plnFl: 320,
+    plnTripMin: 0,
+    plnTripFuel: 0.0,
+    plnGrdDist: 0,
+    plnAirDist: 0,
+    plnAvgTas: 0,
+    plnAvgWf: "",
+    plnAvgGs: 0,
+    taxiOutMin: 0,
+    taxiInMin: 0,
+    clbSchedule: [250, 310, 0.84],
+    desSchedule: [0.84, 290, 250],
+    navlog: [],
+    legs: [],
+    tcIdx: 0,
+    tdIdx: 0,
+    flLevels: [],
+    windsAloft: {},
+    windsWpOrder: [],
+    climbWinds: {},
+    descWinds: {}
+  };
+
+  const fullText = pagesText.join("\n");
+  const p1 = pagesText[0] || fullText;
+
+  let m;
+  if ((m = p1.match(/([A-Z]{2,3}\d{1,4}[A-Z]?)\s+([A-Z]{3})\s*-\s*([A-Z]{3})/))) {
+    ofp.flightNo = m[1]; ofp.dep = m[2]; ofp.arr = m[3];
+  }
+  if ((m = p1.match(/DOF\(UTC\)\s*\/\s*(\S+)/))) ofp.dof = m[1];
+  if ((m = fullText.match(/REG\/(JA[0-9A-Z]{3,4})\b/)) || (m = p1.match(/\b(JA\d{2}[0-9A-Z]{2})\b/))) {
+    ofp.reg = m[1];
+  }
+  if ((m = fullText.match(/\(FPL-[A-Z0-9]+-[A-Z]+\s+-([A-Z0-9]{3,4})\/[A-Z]-/))) {
+    ofp.aircraft = m[1];
+  }
+  if ((m = p1.match(/INT\s+CRZ\s+FL\s+(\d{2,3})/))) ofp.plnFl = parseInt(m[1], 10);
+  if ((m = p1.match(/TO\s+DEST\s+(\d{4})\s+([\d.]+)/))) {
+    ofp.plnTripMin = parseInt(m[1].slice(0, 2), 10) * 60 + parseInt(m[1].slice(2), 10);
+    ofp.plnTripFuel = parseFloat(m[2]);
+  }
+  if ((m = p1.match(/GRD\s+DIST\s+(\d+)/))) ofp.plnGrdDist = parseInt(m[1], 10);
+  if ((m = p1.match(/AIR\s+DIST\s+(\d+)/))) ofp.plnAirDist = parseInt(m[1], 10);
+  if ((m = p1.match(/AVG\s+TAS\s+(\d+)/))) ofp.plnAvgTas = parseInt(m[1], 10);
+  if ((m = p1.match(/AVG\s+WF\s+([MP]\d+)/))) ofp.plnAvgWf = m[1];
+  if ((m = p1.match(/AVG\s+GS\s+(\d+)/))) ofp.plnAvgGs = parseInt(m[1], 10);
+  if ((m = p1.match(/TAXIOUT\s+(\d{4})/))) {
+    ofp.taxiOutMin = parseInt(m[1].slice(0, 2), 10) * 60 + parseInt(m[1].slice(2), 10);
+  }
+  if ((m = p1.match(/TAXI\s+IN\s+(\d{4})/))) {
+    ofp.taxiInMin = parseInt(m[1].slice(0, 2), 10) * 60 + parseInt(m[1].slice(2), 10);
+  }
+  if ((m = p1.match(/(\d{3})\/(\d{3})\/M(0\.\d{2})\s+\S+\s*\/?\s*\S*\s+(\d{3})\/(\d{3})\/(\d{3})/))) {
+    ofp.clbSchedule = [parseInt(m[1], 10), parseInt(m[2], 10), parseFloat(m[3])];
+    ofp.desSchedule = [parseInt(m[4], 10) / 1000.0, parseInt(m[5], 10), parseInt(m[6], 10)];
+  }
+
+  // --- Main NAVLOG ---
+  let inNav = false, stopNav = false;
+  for (const text of pagesText) {
+    if (stopNav) break;
+    const lines = text.split(/\r?\n/);
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      if ((line.includes("ALTN-1") || line.includes("WINDS/TEMPERATURES")) && inNav) {
+        stopNav = true;
+        break;
+      }
+      if (/W\/T\s+FL\s+TC\s+MC\s+Z\/END/.test(line)) {
+        inNav = true;
+        continue;
+      }
+      if (!inNav) continue;
+
+      const mDep = line.match(/^\s*000\s+000\s+([A-Z0-9()/-]+)\s+\S+\s+[NS]\d+\s+(\d{3})\s+(\d{3})\s+(\d{4})\s+([\d.]+)/);
+      if (mDep) {
+        ofp.navlog.push({
+          wp: mDep[1], flStr: "DEP", tc: 0, mc: 0, dst: parseInt(mDep[2], 10),
+          tas: null, ztm: parseInt(mDep[3], 10),
+          ctm: parseInt(mDep[4].slice(0, 2), 10) * 60 + parseInt(mDep[4].slice(2), 10),
+          frmng: parseFloat(mDep[5]), wdir: null, wspd: null, oat: null
+        });
+        continue;
+      }
+
+      const mRow = line.match(
+        /^\s*(\d{6})\s+(CL|DS|\d{2,3})\s+(\d{3})\s+(\d{3})\s+([A-Z0-9()/-]+)\s+\S+\s+[NS]\d+\s+(\d{3})\s+(?:(\d{3})\s+)?(\d{3})\s+(\d{4})\s+([\d.]+)/
+      );
+      if (mRow) {
+        const wt = mRow[1];
+        let oat = null;
+        if (i + 1 < lines.length) {
+          const mt = lines[i + 1].match(/^\s*([MP])\s*(\d{1,2})\b/);
+          if (mt) oat = mt[1] === "M" ? -parseInt(mt[2], 10) : parseInt(mt[2], 10);
+        }
+        const ctmS = mRow[9];
+        ofp.navlog.push({
+          wp: mRow[5],
+          flStr: mRow[2],
+          tc: parseInt(mRow[3], 10),
+          mc: parseInt(mRow[4], 10),
+          dst: parseInt(mRow[6], 10),
+          tas: mRow[7] ? parseInt(mRow[7], 10) : null,
+          ztm: parseInt(mRow[8], 10),
+          ctm: parseInt(ctmS.slice(0, 2), 10) * 60 + parseInt(ctmS.slice(2), 10),
+          frmng: parseFloat(mRow[10]),
+          wdir: parseInt(wt.slice(0, 3), 10),
+          wspd: parseInt(wt.slice(3), 10),
+          oat
+        });
+      }
+    }
+  }
+
+  if (ofp.navlog.length < 3) {
+    throw new Error("NAVLOGの抽出に失敗しました。OFPフォーマットまたは抽出テキストを確認してください。");
+  }
+
+  // Build legs with cumulative distance
+  let cumD = 0.0, tcIdx = null, tdIdx = null;
+  for (let k = 1; k < ofp.navlog.length; k++) {
+    const row = ofp.navlog[k];
+    const d0 = cumD;
+    const d1 = cumD + row.dst;
+    cumD = d1;
+    const leg = { ...row, d0, d1 };
+    if (row.wp === "(T/C)") tcIdx = ofp.legs.length;
+    if (row.wp === "(T/D)") tdIdx = ofp.legs.length;
+    ofp.legs.push(leg);
+  }
+  if (tcIdx === null) {
+    const cls = ofp.legs.map((lg, i) => lg.flStr === "CL" ? i : -1).filter(i => i >= 0);
+    tcIdx = cls.length ? cls[cls.length - 1] : 0;
+  }
+  if (tdIdx === null) {
+    const dss = ofp.legs.map((lg, i) => lg.flStr === "DS" ? i : -1).filter(i => i >= 0);
+    tdIdx = dss.length ? Math.max(0, dss[0] - 1) : Math.max(0, ofp.legs.length - 2);
+  }
+  ofp.tcIdx = tcIdx;
+  ofp.tdIdx = tdIdx;
+  if (ofp.plnGrdDist === 0) ofp.plnGrdDist = Math.round(cumD);
+  if (ofp.plnTripMin === 0) ofp.plnTripMin = ofp.legs[ofp.legs.length - 1].ctm;
+
+  // --- WINDS / TEMPERATURES ALOFT FORECAST ---
+  let inWinds = false;
+  for (const text of pagesText) {
+    if (text.includes("WINDS/TEMPERATURES") || (inWinds && /PLN-\d+/.test(text))) {
+      inWinds = true;
+    }
+    if (!inWinds) continue;
+    const lines = text.split(/\r?\n/);
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i].replace(/\bDE\s+SC\b/, "DESC").replace(/\bCL\s+IMB\b/, "CLIMB");
+
+      const mCd = line.match(/^\s*(CLIMB|DESC)\s+((?:\d{3}\s*\d{6}\s*)+)/);
+      if (mCd) {
+        const target = mCd[1] === "CLIMB" ? ofp.climbWinds : ofp.descWinds;
+        const pairs = [...mCd[2].matchAll(/(\d{3})\s*(\d{6})/g)];
+        const temps = (i + 1 < lines.length) ? [...lines[i + 1].matchAll(/([MP])\s*(\d{2})/g)] : [];
+        pairs.forEach((p, idx) => {
+          const flK = parseInt(p[1], 10);
+          const wt = p[2];
+          let tVal = null;
+          if (idx < temps.length) {
+            tVal = temps[idx][1] === "M" ? -parseInt(temps[idx][2], 10) : parseInt(temps[idx][2], 10);
+          }
+          target[flK] = [parseInt(wt.slice(0, 3), 10), parseInt(wt.slice(3), 10), tVal];
+        });
+        continue;
+      }
+
+      const mWp = line.match(/^\s*([A-Z0-9]{3,7})\s+((?:\d{3}\s*\d{6}\s+)+)(\d{4,5})\s*$/);
+      if (mWp) {
+        const wp = mWp[1];
+        if (wp === "CLIMB" || wp === "DESC") continue;
+        const pairs = [...mWp[2].matchAll(/(\d{3})\s*(\d{6})/g)];
+        const tropo = parseInt(mWp[3], 10);
+        const temps = (i + 1 < lines.length) ? [...lines[i + 1].matchAll(/([MP])\s*(\d{2})/g)] : [];
+        const levels = {};
+        pairs.forEach((p, idx) => {
+          const flI = parseInt(p[1], 10);
+          const wt = p[2];
+          let tVal;
+          if (idx < temps.length) {
+            tVal = temps[idx][1] === "M" ? -parseInt(temps[idx][2], 10) : parseInt(temps[idx][2], 10);
+          } else {
+            tVal = Math.round(isaTempC(flI));
+          }
+          levels[flI] = [parseInt(wt.slice(0, 3), 10), parseInt(wt.slice(3), 10), tVal];
+        });
+        ofp.windsAloft[wp] = { levels, tropo };
+        if (!ofp.windsWpOrder.includes(wp)) ofp.windsWpOrder.push(wp);
+      }
+    }
+  }
+
+  if (ofp.windsWpOrder.length === 0) {
+    throw new Error("上層風・気温予報テーブル（WINDS/TEMPERATURES ALOFT FORECAST）が見つかりませんでした。");
+  }
+  ofp.flLevels = Object.keys(ofp.windsAloft[ofp.windsWpOrder[0]].levels).map(Number).sort((a, b) => a - b);
+  return ofp;
+}
+
+/* ============================================================================
+ * 4. 飛行性能・高度比較・Step CLB/DES 最適化エンジン (DP)
+ * ============================================================================ */
+class OFPAnalyzer {
+  constructor(ofp, cfg) {
+    this.ofp = ofp;
+    this.iasKt = cfg.iasKt;
+    this.mach = cfg.mach;
+    this.vmoKt = cfg.vmoKt;
+    this.mmo = cfg.mmo;
+    this.minStepMin = cfg.minStepMin;
+    this.maxStepFt = cfg.maxStepFt;
+    this.stepClimbFpm = 1000.0;
+    this.stepDescFpm = 1500.0;
+
+    this.dTotal = ofp.legs[ofp.legs.length - 1].d1;
+    this.dClbPln = ofp.legs[ofp.tcIdx].d1;
+    this.tClbPln = ofp.legs[ofp.tcIdx].ctm;
+    this.dDesPln = this.dTotal - ofp.legs[ofp.tdIdx].d1;
+    this.tDesPln = ofp.legs[ofp.legs.length - 1].ctm - ofp.legs[ofp.tdIdx].ctm;
+
+    this._calibrateClbDes();
+  }
+
+  _legAtDist(dm) {
+    const legs = this.ofp.legs;
+    for (let i = 0; i < legs.length; i++) {
+      if (legs[i].d0 <= dm && dm <= legs[i].d1) return i;
+    }
+    return dm >= this.dTotal ? legs.length - 1 : 0;
+  }
+
+  getWpWind(legIdx, fl) {
+    const legs = this.ofp.legs;
+    const wa = this.ofp.windsAloft;
+    const wp = legs[legIdx].wp;
+    if (wa[wp] && wa[wp].levels[fl]) return wa[wp].levels[fl];
+    for (let off = 1; off <= 5; off++) {
+      for (const sgn of [1, -1]) {
+        const j = legIdx + sgn * off;
+        if (j >= 0 && j < legs.length) {
+          const w2 = legs[j].wp;
+          if (wa[w2] && wa[w2].levels[fl]) return wa[w2].levels[fl];
+        }
+      }
+    }
+    return [0, 0, isaTempC(fl)];
+  }
+
+  speedAtFl(fl, oatC, modeKey) {
+    const a = speedOfSoundKt(oatC);
+    let cas, m;
+    if (modeKey === "IAS") {
+      cas = this.iasKt;
+      m = casToMach(cas, fl);
+    } else if (modeKey === "MACH") {
+      m = this.mach;
+      cas = machToCas(m, fl);
+    } else {
+      const casM = machToCas(this.mach, fl);
+      if (casM > this.iasKt) {
+        cas = this.iasKt;
+        m = casToMach(cas, fl);
+      } else {
+        cas = casM;
+        m = this.mach;
+      }
+    }
+    return { tas: m * a, mach: m, cas };
+  }
+
+  isFlValidForMode(fl, modeKey) {
+    let vmoEx = false, mmoEx = false;
+    if (modeKey === "IAS") {
+      mmoEx = casToMach(this.iasKt, fl) > this.mmo + 1e-4;
+      vmoEx = this.iasKt > this.vmoKt + 0.5;
+    } else if (modeKey === "MACH") {
+      vmoEx = machToCas(this.mach, fl) > this.vmoKt + 0.5;
+      mmoEx = this.mach > this.mmo + 1e-4;
+    } else {
+      const cas = Math.min(this.iasKt, machToCas(this.mach, fl));
+      const m = Math.min(this.mach, casToMach(this.iasKt, fl));
+      vmoEx = cas > this.vmoKt + 0.5;
+      mmoEx = m > this.mmo + 1e-4;
+    }
+    return { valid: !vmoEx && !mmoEx, vmoEx, mmoEx };
+  }
+
+  _nearestFl(hFl) {
+    let best = this.ofp.flLevels[0], bestDiff = Infinity;
+    for (const f of this.ofp.flLevels) {
+      const d = Math.abs(f - hFl);
+      if (d < bestDiff) { bestDiff = d; best = f; }
+    }
+    return best;
+  }
+
+  _rawClimbMetrics(targetFl) {
+    const dClb = this.dClbPln * (targetFl / this.ofp.plnFl);
+    const n = Math.max(1, Math.round(dClb));
+    const step = dClb / n;
+    let tHr = 0, ad = 0;
+    const [cLow, cHi, cM] = this.ofp.clbSchedule;
+    for (let k = 0; k < n; k++) {
+      const dm = (k + 0.5) * step;
+      const li = this._legAtDist(dm);
+      const hFl = dClb > 0 ? targetFl * (dm / dClb) : 0;
+      const m = hFl < 100 ? casToMach(cLow, Math.max(hFl, 10)) : Math.min(casToMach(cHi, hFl), cM);
+      const lg = this.ofp.legs[li];
+      let wdir, wspd, oat;
+      if (li <= this.ofp.tcIdx && lg.wdir !== null) {
+        wdir = lg.wdir; wspd = lg.wspd; oat = lg.oat !== null ? lg.oat : isaTempC(hFl);
+      } else {
+        [wdir, wspd, oat] = this.getWpWind(li, this._nearestFl(hFl));
+      }
+      const tas = m * speedOfSoundKt(oat);
+      const { gs } = calcWindTriangle(tas, lg.tc, wdir, wspd);
+      const dt = step / gs;
+      tHr += dt;
+      ad += tas * dt;
+    }
+    return { dist: dClb, timeMin: tHr * 60.0, airDist: ad };
+  }
+
+  _rawDescentMetrics(startFl) {
+    const dDes = this.dDesPln * (startFl / this.ofp.plnFl);
+    const dStart = this.dTotal - dDes;
+    const n = Math.max(1, Math.round(dDes));
+    const step = dDes / n;
+    let tHr = 0, ad = 0;
+    const [dM, dHi, dLow] = this.ofp.desSchedule;
+    for (let k = 0; k < n; k++) {
+      const dm = dStart + (k + 0.5) * step;
+      const li = this._legAtDist(dm);
+      const hFl = dDes > 0 ? startFl * ((this.dTotal - dm) / dDes) : 0;
+      let m;
+      if (hFl < 100) {
+        m = casToMach(hFl > 30 ? dLow : 190, Math.max(hFl, 5));
+      } else {
+        m = Math.min(casToMach(dHi, hFl), dM);
+      }
+      const lg = this.ofp.legs[li];
+      let wdir, wspd, oat;
+      if (li > this.ofp.tdIdx && lg.wdir !== null) {
+        wdir = lg.wdir; wspd = lg.wspd; oat = lg.oat !== null ? lg.oat : isaTempC(hFl);
+      } else {
+        [wdir, wspd, oat] = this.getWpWind(li, this._nearestFl(hFl));
+      }
+      const tas = m * speedOfSoundKt(oat);
+      const { gs } = calcWindTriangle(tas, lg.tc, wdir, wspd);
+      const dt = step / gs;
+      tHr += dt;
+      ad += tas * dt;
+    }
+    return { dist: dDes, timeMin: tHr * 60.0, airDist: ad };
+  }
+
+  _calibrateClbDes() {
+    const rc = this._rawClimbMetrics(this.ofp.plnFl);
+    const rd = this._rawDescentMetrics(this.ofp.plnFl);
+    let plnCrzT = 0, plnCrzAd = 0;
+    for (let i = this.ofp.tcIdx + 1; i <= this.ofp.tdIdx; i++) {
+      const lg = this.ofp.legs[i];
+      const [wdir, wspd, oat] = this.getWpWind(i, this.ofp.plnFl);
+      const tas = lg.tas ? lg.tas : this.mach * speedOfSoundKt(oat);
+      const { gs } = calcWindTriangle(tas, lg.tc, wdir, wspd);
+      const dt = lg.dst / gs;
+      plnCrzT += dt * 60.0;
+      plnCrzAd += tas * dt;
+    }
+    const impliedCdT = Math.max(10.0, this.ofp.plnTripMin - plnCrzT);
+    const navSplit = this.tClbPln / Math.max(1.0, this.tClbPln + this.tDesPln);
+    this.calClbT = (impliedCdT * navSplit) / Math.max(rc.timeMin, 0.1);
+    this.calDesT = (impliedCdT * (1.0 - navSplit)) / Math.max(rd.timeMin, 0.1);
+    if (this.ofp.plnAirDist > 0) {
+      const impliedCdAd = Math.max(20.0, this.ofp.plnAirDist - plnCrzAd);
+      this.calCdAd = impliedCdAd / Math.max(rc.airDist + rd.airDist, 1.0);
+    } else {
+      this.calCdAd = 1.0;
+    }
+  }
+
+  climbMetrics(fl) {
+    const r = this._rawClimbMetrics(fl);
+    return { dist: r.dist, timeMin: r.timeMin * this.calClbT, airDist: r.airDist * this.calCdAd };
+  }
+
+  descentMetrics(fl) {
+    const r = this._rawDescentMetrics(fl);
+    return { dist: r.dist, timeMin: r.timeMin * this.calDesT, airDist: r.airDist * this.calCdAd };
+  }
+
+  evalCruiseSpan(dStart, dEnd, fl, modeKey) {
+    if (dEnd <= dStart + 1e-6) {
+      return { dist: 0, timeMin: 0, airDist: 0, avgGs: 0, avgTas: 0, avgWf: 0, avgOat: isaTempC(fl), avgMach: 0, avgCas: 0 };
+    }
+    let totalTHr = 0, totalAd = 0, wOat = 0, wMach = 0, wCas = 0, totalD = 0;
+    for (let idx = 0; idx < this.ofp.legs.length; idx++) {
+      const lg = this.ofp.legs[idx];
+      const segA = Math.max(dStart, lg.d0);
+      const segB = Math.min(dEnd, lg.d1);
+      if (segB <= segA + 1e-9) continue;
+      const segD = segB - segA;
+      const [wdir, wspd, oat] = this.getWpWind(idx, fl);
+      const { tas, mach, cas } = this.speedAtFl(fl, oat, modeKey);
+      const { gs } = calcWindTriangle(tas, lg.tc, wdir, wspd);
+      const dt = segD / gs;
+      totalTHr += dt;
+      totalAd += tas * dt;
+      wOat += oat * segD;
+      wMach += mach * dt;
+      wCas += cas * dt;
+      totalD += segD;
+    }
+    const avgGs = totalTHr > 0 ? totalD / totalTHr : 0;
+    const avgTas = totalTHr > 0 ? totalAd / totalTHr : 0;
+    return {
+      dist: totalD,
+      timeMin: totalTHr * 60.0,
+      airDist: totalAd,
+      avgGs,
+      avgTas,
+      avgWf: avgGs - avgTas,
+      avgOat: totalD > 0 ? wOat / totalD : isaTempC(fl),
+      avgMach: totalTHr > 0 ? wMach / totalTHr : 0,
+      avgCas: totalTHr > 0 ? wCas / totalTHr : 0
+    };
+  }
+
+  analyzeSingleFls() {
+    const modes = [
+      ["IAS", `IAS = ${this.iasKt.toFixed(0)} kt`],
+      ["MACH", `Mach = ${this.mach.toFixed(2)}`],
+      ["SCHED", `実用 ${this.iasKt.toFixed(0)}kt / M${this.mach.toFixed(2)}`]
+    ];
+    const allResults = {};
+    for (const [modeKey, modeLabel] of modes) {
+      const list = [];
+      for (const fl of this.ofp.flLevels) {
+        const clb = this.climbMetrics(fl);
+        const des = this.descentMetrics(fl);
+        const crz = this.evalCruiseSpan(clb.dist, this.dTotal - des.dist, fl, modeKey);
+        const totT = clb.timeMin + crz.timeMin + des.timeMin;
+        const totAd = clb.airDist + crz.airDist + des.airDist;
+        const totGs = totT > 0 ? this.dTotal / (totT / 60.0) : 0;
+        const totTas = totT > 0 ? totAd / (totT / 60.0) : 0;
+        const { vmoEx, mmoEx } = this.isFlValidForMode(fl, modeKey);
+
+        list.push({
+          fl, modeKey, modeLabel,
+          avgOat: crz.avgOat,
+          avgIsaDev: crz.avgOat - isaTempC(fl),
+          avgMach: crz.avgMach,
+          avgCas: crz.avgCas,
+          avgTasCrz: crz.avgTas,
+          crzGrdDist: crz.dist,
+          crzAvgWf: crz.avgWf,
+          crzAvgGs: crz.avgGs,
+          crzAirDist: crz.airDist,
+          crzTimeMin: crz.timeMin,
+          clbDist: clb.dist,
+          clbTimeMin: clb.timeMin,
+          desDist: des.dist,
+          desTimeMin: des.timeMin,
+          totalTimeMin: totT,
+          totalAirDist: totAd,
+          totalAvgWf: totGs - totTas,
+          totalAvgGs: totGs,
+          diffVsPlnMin: totT - this.ofp.plnTripMin,
+          vmoExceeded: vmoEx,
+          mmoExceeded: mmoEx,
+          isFastestValid: false
+        });
+      }
+      const validList = list.filter(r => !r.vmoExceeded && !r.mmoExceeded);
+      if (validList.length) {
+        let best = validList[0];
+        for (const r of validList) if (r.totalTimeMin < best.totalTimeMin) best = r;
+        best.isFastestValid = true;
+      }
+      allResults[modeKey] = list;
+    }
+    return allResults;
+  }
+
+  optimizeSteps(singleResults) {
+    const modes = [
+      ["IAS", `IAS = ${this.iasKt.toFixed(0)} kt (MMO≦${this.mmo.toFixed(2)})`],
+      ["MACH", `Mach = ${this.mach.toFixed(2)} (VMO≦${this.vmoKt.toFixed(0)}kt)`],
+      ["SCHED", `実用 ${this.iasKt.toFixed(0)}kt / M${this.mach.toFixed(2)}`]
+    ];
+    const wpNodes = [];
+    for (let i = 0; i < this.ofp.legs.length - 1; i++) {
+      const lg = this.ofp.legs[i];
+      if (!["(T/C)", "(T/D)", "ETP"].includes(lg.wp) && lg.d1 > 0) {
+        wpNodes.push({ wp: lg.wp, d: lg.d1 });
+      }
+    }
+
+    const output = {};
+    for (const [modeKey, modeLabel] of modes) {
+      const validFls = this.ofp.flLevels.filter(fl => this.isFlValidForMode(fl, modeKey).valid);
+      if (!validFls.length) { output[modeKey] = []; continue; }
+
+      const clbInfo = Object.fromEntries(validFls.map(fl => [fl, this.climbMetrics(fl)]));
+      const desInfo = Object.fromEntries(validFls.map(fl => [fl, this.descentMetrics(fl)]));
+      const validSingles = singleResults[modeKey].filter(r => !r.vmoExceeded && !r.mmoExceeded);
+      const bestSingle = validSingles.reduce((a, b) => a.totalTimeMin <= b.totalTimeMin ? a : b);
+
+      const buildSingleProfile = (fl) => {
+        const c = clbInfo[fl], d = desInfo[fl];
+        const crz = this.evalCruiseSpan(c.dist, this.dTotal - d.dist, fl, modeKey);
+        const totT = c.timeMin + crz.timeMin + d.timeMin;
+        return {
+          modeKey, modeLabel, profileType: "single_best",
+          segments: [{
+            fl, startLabel: `T/C(${c.dist.toFixed(0)}NM)`, endLabel: `T/D(${(this.dTotal - d.dist).toFixed(0)}NM)`,
+            distNm: crz.dist, timeMin: crz.timeMin, avgGs: crz.avgGs, avgWf: crz.avgWf, airDist: crz.airDist
+          }],
+          totalTimeMin: totT,
+          totalAirDist: c.airDist + crz.airDist + d.airDist,
+          diffVsPlnMin: totT - this.ofp.plnTripMin,
+          diffVsSingleMin: 0
+        };
+      };
+
+      const stepTransInfo = (dAt, flA, flB) => {
+        const deltaFt = Math.abs(flB - flA) * 100.0;
+        const rate = flB > flA ? this.stepClimbFpm : this.stepDescFpm;
+        const transMin = deltaFt / rate;
+        const li = this._legAtDist(dAt + 1.0);
+        const w1 = this.getWpWind(li, flA);
+        const w2 = this.getWpWind(li, flB);
+        const s1 = this.speedAtFl(flA, w1[2], modeKey);
+        const s2 = this.speedAtFl(flB, w2[2], modeKey);
+        const gs1 = calcWindTriangle(s1.tas, this.ofp.legs[li].tc, w1[0], w1[1]).gs;
+        const gs2 = calcWindTriangle(s2.tas, this.ofp.legs[li].tc, w2[0], w2[1]).gs;
+        const gsMid = 0.5 * (gs1 + gs2);
+        const dTrans = gsMid * (transMin / 60.0);
+        let dtAdj = transMin - (dTrans / gs2 * 60.0);
+        if (flB > flA) dtAdj += 0.08 * (deltaFt / 2000.0);
+        return { deltaFt, transMin, dTrans, dtAdj };
+      };
+
+      const solveDp = (restrictInitFl) => {
+        const M = wpNodes.length;
+        const dpState = new Map();
+        const keyOf = (i, fl) => `${i}|${fl}`;
+        const initFls = (restrictInitFl && validFls.includes(restrictInitFl)) ? [restrictInitFl] : validFls;
+
+        // 1) Initial cruise segment: T/C(fl0) -> wpNodes[i]
+        for (const fl0 of initFls) {
+          const c = clbInfo[fl0];
+          for (let i = 0; i < M; i++) {
+            const { wp, d } = wpNodes[i];
+            if (d <= c.dist + 1.0) continue;
+            const crz = this.evalCruiseSpan(c.dist, d, fl0, modeKey);
+            if (crz.timeMin >= this.minStepMin) {
+              dpState.set(keyOf(i, fl0), {
+                timeMin: c.timeMin + crz.timeMin,
+                airDist: c.airDist + crz.airDist,
+                segs: [{
+                  fl: fl0, startLabel: `T/C(${c.dist.toFixed(0)}NM)`, endLabel: wp,
+                  distNm: crz.dist, timeMin: crz.timeMin, avgGs: crz.avgGs, avgWf: crz.avgWf, airDist: crz.airDist
+                }]
+              });
+            }
+          }
+        }
+
+        // 2) Intermediate steps: (i, flA) -> (j, flB)
+        for (let i = 0; i < M; i++) {
+          const { wp: wpI, d: dI } = wpNodes[i];
+          for (const flA of validFls) {
+            const st = dpState.get(keyOf(i, flA));
+            if (!st) continue;
+            for (const flB of validFls) {
+              if (flB === flA) continue;
+              const ti = stepTransInfo(dI, flA, flB);
+              if (this.maxStepFt > 0 && ti.deltaFt > this.maxStepFt) continue;
+              for (let j = i + 1; j < M; j++) {
+                const { wp: wpJ, d: dJ } = wpNodes[j];
+                if (dJ <= dI + ti.dTrans) continue;
+                const crz = this.evalCruiseSpan(dI, dJ, flB, modeKey);
+                const effT = crz.timeMin + ti.dtAdj;
+                if (effT - ti.transMin >= this.minStepMin) {
+                  const candT = st.timeMin + effT;
+                  const prev = dpState.get(keyOf(j, flB));
+                  if (!prev || candT < prev.timeMin) {
+                    dpState.set(keyOf(j, flB), {
+                      timeMin: candT,
+                      airDist: st.airDist + crz.airDist,
+                      segs: st.segs.concat([{
+                        fl: flB, startLabel: wpI, endLabel: wpJ,
+                        distNm: crz.dist, timeMin: effT, avgGs: crz.avgGs, avgWf: crz.avgWf, airDist: crz.airDist
+                      }])
+                    });
+                  }
+                }
+              }
+            }
+          }
+        }
+
+        // 3) Final step to T/D(flEnd)
+        let bestFinal = null;
+        for (const [k, st] of dpState.entries()) {
+          const [iStr, flAStr] = k.split("|");
+          const i = parseInt(iStr, 10), flA = parseInt(flAStr, 10);
+          const { wp: wpI, d: dI } = wpNodes[i];
+          for (const flEnd of validFls) {
+            if (flEnd === flA) continue;
+            const ti = stepTransInfo(dI, flA, flEnd);
+            if (this.maxStepFt > 0 && ti.deltaFt > this.maxStepFt) continue;
+            const dInfo = desInfo[flEnd];
+            const dTd = this.dTotal - dInfo.dist;
+            if (dTd <= dI + ti.dTrans + 1.0) continue;
+            const crz = this.evalCruiseSpan(dI, dTd, flEnd, modeKey);
+            const effT = crz.timeMin + ti.dtAdj;
+            if (effT - ti.transMin < this.minStepMin) continue;
+            const totT = st.timeMin + effT + dInfo.timeMin;
+            if (!bestFinal || totT < bestFinal.totalTimeMin) {
+              bestFinal = {
+                modeKey, modeLabel,
+                profileType: restrictInitFl ? "from_pln_step_best" : "global_step_best",
+                segments: st.segs.concat([{
+                  fl: flEnd, startLabel: wpI, endLabel: `T/D(${dTd.toFixed(0)}NM)`,
+                  distNm: crz.dist, timeMin: effT, avgGs: crz.avgGs, avgWf: crz.avgWf, airDist: crz.airDist
+                }]),
+                totalTimeMin: totT,
+                totalAirDist: st.airDist + crz.airDist + dInfo.airDist,
+                diffVsPlnMin: totT - this.ofp.plnTripMin,
+                diffVsSingleMin: totT - bestSingle.totalTimeMin
+              };
+            }
+          }
+        }
+        return bestFinal;
+      };
+
+      const profs = [buildSingleProfile(bestSingle.fl)];
+      const globalStep = solveDp(null);
+      if (globalStep) profs.push(globalStep);
+      if (validFls.includes(this.ofp.plnFl)) {
+        const plnStep = solveDp(this.ofp.plnFl);
+        if (plnStep) profs.push(plnStep);
+      }
+      output[modeKey] = profs;
+    }
+    return output;
+  }
+}
+
+function profileSummaryText(prof) {
+  return prof.segments.map((seg, idx) => {
+    if (idx === 0) return `FL${seg.fl} (${seg.timeMin.toFixed(1)}m)`;
+    const act = seg.fl > prof.segments[idx - 1].fl ? "CLB" : "DES";
+    return `→ [${seg.startLabel} Step ${act}] FL${seg.fl} (${seg.timeMin.toFixed(1)}m)`;
+  }).join(" ");
+}
+
+/* ============================================================================
+ * 5. UI 描画 & インタラクティブ SVG チャート & エクスポート
+ * ============================================================================ */
+let currentPagesText = null;
+let currentSourceName = "";
+let lastRunState = null;
+
+function setStatus(msg, cls = "info") {
+  const el = document.getElementById("statusMsg");
+  el.textContent = msg;
+  el.className = "status-msg " + cls;
+}
+
+function switchInputTab(tab) {
+  document.getElementById("tabPdf").classList.toggle("active", tab === "pdf");
+  document.getElementById("tabText").classList.toggle("active", tab === "text");
+  document.getElementById("panePdf").style.display = tab === "pdf" ? "block" : "none";
+  document.getElementById("paneText").style.display = tab === "text" ? "block" : "none";
+}
+
+function applyPreset() {
+  const map = {
+    A350: [340, 0.89],
+    B787: [360, 0.90],
+    B777: [330, 0.89],
+    B767: [360, 0.86],
+    B737: [340, 0.82]
+  };
+  const v = document.getElementById("presetAircraft").value;
+  if (map[v]) {
+    document.getElementById("inpVmo").value = map[v][0];
+    document.getElementById("inpMmo").value = map[v][1];
+  }
+}
+
+function getConfig() {
+  return {
+    iasKt: parseFloat(document.getElementById("inpIas").value) || 325,
+    mach: parseFloat(document.getElementById("inpMach").value) || 0.85,
+    vmoKt: parseFloat(document.getElementById("inpVmo").value) || 340,
+    mmo: parseFloat(document.getElementById("inpMmo").value) || 0.89,
+    minStepMin: parseFloat(document.getElementById("inpMinStep").value) || 10,
+    maxStepFt: parseInt(document.getElementById("inpMaxStep").value, 10) || 0
+  };
+}
+
+async function handlePdfFile(file) {
+  if (!file) return;
+  document.getElementById("dropTitle").textContent = `読込中: ${file.name} ...`;
+  setStatus(`「${file.name}」を端末内で解析しています...`, "info");
+  try {
+    const ab = await file.arrayBuffer();
+    let pagesText, engineUsed;
+    try {
+      pagesText = await extractPdfPagesPureJS(ab);
+      engineUsed = "内蔵ピュアJSエンジン（完全オフライン）";
+    } catch (err) {
+      if (err && err.message === "OBJSTM_UNSUPPORTED") {
+        setStatus("圧縮オブジェクトPDFを検出。PDF.jsフォールバックで端末内抽出中...", "info");
+        pagesText = await extractPdfPagesViaPdfJs(ab);
+        engineUsed = "PDF.jsクライアントエンジン";
+      } else {
+        throw err;
+      }
+    }
+    currentPagesText = pagesText;
+    currentSourceName = file.name;
+    document.getElementById("rawText").value = pagesText.join("\n\n--- PAGE BREAK ---\n\n");
+    document.getElementById("dropTitle").textContent = `✅ 読込完了: ${file.name} (${pagesText.length}ページ)`;
+    executeAnalysis(pagesText, file.name, engineUsed);
+  } catch (err) {
+    console.error(err);
+    document.getElementById("dropTitle").textContent = "OFPのPDFファイルを選択（またはドロップ）";
+    setStatus(`PDF解析エラー: ${err.message}`, "err");
+  }
+}
+
+function runAnalysisFromCurrent() {
+  const textTabActive = document.getElementById("tabText").classList.contains("active");
+  if (textTabActive || !currentPagesText) {
+    const pasted = document.getElementById("rawText").value.trim();
+    if (!pasted) {
+      setStatus("まずOFPのPDFファイルを選択するか、テキストを貼り付けてください。", "err");
+      return;
+    }
+    const pages = pasted.split(/---\s*PAGE BREAK\s*---/i);
+    currentPagesText = pages;
+    if (!currentSourceName) currentSourceName = "Pasted_OFP";
+    executeAnalysis(pages, currentSourceName, "テキスト入力");
+  } else {
+    executeAnalysis(currentPagesText, currentSourceName, "キャッシュ済PDF");
+  }
+}
+
+function executeAnalysis(pagesText, sourceName, engineUsed) {
+  try {
+    const cfg = getConfig();
+    const ofp = parseOfpPages(pagesText, sourceName);
+    const analyzer = new OFPAnalyzer(ofp, cfg);
+    const singleResults = analyzer.analyzeSingleFls();
+    const stepResults = analyzer.optimizeSteps(singleResults);
+
+    lastRunState = { ofp, analyzer, cfg, singleResults, stepResults };
+    renderAll(lastRunState);
+
+    document.getElementById("resultsRoot").style.display = "block";
+    document.getElementById("exportHtmlBtn").disabled = false;
+    document.getElementById("exportCsvBtn").disabled = false;
+    document.getElementById("clearDataBtn").disabled = false;
+    setStatus(
+      `解析完了 [${engineUsed}] — ${ofp.flightNo} (${ofp.dep}→${ofp.arr}) / NAVLOG ${ofp.navlog.length}点 / 上層風 ${ofp.windsWpOrder.length}WP × ${ofp.flLevels.length}高度`,
+      "ok"
+    );
+  } catch (err) {
+    console.error(err);
+    setStatus(`解析エラー: ${err.message}`, "err");
+  }
+}
+
+function badgeHtml(text, cls) {
+  return `<span class="badge ${cls}">${escHtml(text)}</span>`;
+}
+
+function renderSvgGroupedBarChart(containerId, flLevels, series, yUnit, yMinPad = 5) {
+  const W = 540, H = 230, padL = 46, padR = 14, padT = 26, padB = 38;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const allVals = series.flatMap(s => s.values.filter(v => Number.isFinite(v)));
+  const minV = Math.floor(Math.min(...allVals) - yMinPad);
+  const maxV = Math.ceil(Math.max(...allVals) + 2);
+  const span = Math.max(1, maxV - minV);
+  const yPos = v => padT + plotH - ((v - minV) / span) * plotH;
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">`;
+  // Grid lines
+  for (let t = 0; t <= 4; t++) {
+    const val = minV + (span * t) / 4;
+    const y = yPos(val);
+    svg += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="#e2e8f0" stroke-width="1"/>`;
+    svg += `<text x="${padL - 6}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="10" fill="#64748b">${val.toFixed(0)}</text>`;
+  }
+
+  // Bars
+  const groupW = plotW / flLevels.length;
+  const barW = Math.min(18, (groupW * 0.72) / series.length);
+  const groupInnerW = barW * series.length;
+
+  flLevels.forEach((fl, gi) => {
+    const gx = padL + gi * groupW + (groupW - groupInnerW) / 2;
+    series.forEach((s, si) => {
+      const val = s.values[gi];
+      const warn = s.warns && s.warns[gi];
+      const best = s.bests && s.bests[gi];
+      const x = gx + si * barW;
+      const y = yPos(val);
+      const h = Math.max(1, padT + plotH - y);
+      const fill = warn ? "#fca5a5" : s.color;
+      const opacity = warn ? "0.55" : "0.92";
+      const stroke = best ? "#059669" : (warn ? "#dc2626" : "none");
+      const sw = best ? 2 : (warn ? 1 : 0);
+      svg += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(barW - 1.5).toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="${fill}" fill-opacity="${opacity}" stroke="${stroke}" stroke-width="${sw}">`;
+      svg += `<title>FL${fl} ${s.label}: ${val.toFixed(1)}${yUnit}${warn ? " (制限超過)" : ""}</title></rect>`;
+    });
+    const cx = padL + gi * groupW + groupW / 2;
+    svg += `<text x="${cx.toFixed(1)}" y="${H - 18}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#334155">FL${fl}</text>`;
+  });
+
+  // Legend
+  let lx = padL;
+  series.forEach(s => {
+    svg += `<rect x="${lx}" y="6" width="10" height="10" rx="2" fill="${s.color}"/>`;
+    svg += `<text x="${lx + 14}" y="15" font-size="10.5" fill="#334155">${escHtml(s.label)}</text>`;
+    lx += s.label.length * 7.5 + 32;
+  });
+  svg += `</svg>`;
+  document.getElementById(containerId).innerHTML = svg;
+}
+
+function renderAll({ ofp, analyzer, cfg, singleResults, stepResults }) {
+  // 1) Summary Cards
+  const blkMin = ofp.plnTripMin + ofp.taxiOutMin + ofp.taxiInMin;
+  document.getElementById("summaryCards").innerHTML = `
+    <div class="card"><div class="k">Flight / Route</div><div class="v">${escHtml(ofp.flightNo)}</div><div class="s">${escHtml(ofp.dep)} → ${escHtml(ofp.arr)} | ${escHtml(ofp.aircraft || "-")} (${escHtml(ofp.reg || "-")})</div></div>
+    <div class="card"><div class="k">Planned Cruise FL</div><div class="v">FL${ofp.plnFl}</div><div class="s">DOF: ${escHtml(ofp.dof || "-")}</div></div>
+    <div class="card"><div class="k">OFP Trip Time</div><div class="v">${fmtHhmm(ofp.plnTripMin)}</div><div class="s">BLK ${fmtHhmm(blkMin)} (TAXI +${ofp.taxiOutMin + ofp.taxiInMin}m)</div></div>
+    <div class="card"><div class="k">GRD / AIR DIST</div><div class="v">${ofp.plnGrdDist} / ${ofp.plnAirDist} NM</div><div class="s">AVG WF ${escHtml(ofp.plnAvgWf || "-")} / GS ${ofp.plnAvgGs || "-"}kt</div></div>
+    <div class="card"><div class="k">評価速度 / 制限</div><div class="v">${cfg.iasKt}kt / M${cfg.mach.toFixed(2)}</div><div class="s">VMO ${cfg.vmoKt}kt / MMO ${cfg.mmo.toFixed(2)} / STEP≧${cfg.minStepMin}m</div></div>
+  `;
+
+  // 2) FL Comparison Table
+  document.getElementById("compSubtitle").textContent = `VMO≦${cfg.vmoKt}kt / MMO≦${cfg.mmo.toFixed(2)}`;
+  const iasMap = Object.fromEntries(singleResults.IAS.map(r => [r.fl, r]));
+  const machMap = Object.fromEntries(singleResults.MACH.map(r => [r.fl, r]));
+  const schedMap = Object.fromEntries(singleResults.SCHED.map(r => [r.fl, r]));
+
+  function speedCell(r) {
+    const flags = [];
+    if (r.isFastestValid) flags.push(badgeHtml("★最短", "b-best"));
+    if (r.vmoExceeded) flags.push(badgeHtml(`VMO超過 (${r.avgCas.toFixed(0)}kt)`, "b-warn"));
+    if (r.mmoExceeded) flags.push(badgeHtml(`MMO超過 (M${r.avgMach.toFixed(3)})`, "b-warn"));
+    const diffCls = r.diffVsPlnMin < -0.25 ? "pos-fast" : (r.diffVsPlnMin > 0.25 ? "neg-slow" : "");
+    const cellCls = r.isFastestValid ? "best-cell" : ((r.vmoExceeded || r.mmoExceeded) ? "warn-cell" : "");
+    const sub = r.modeKey === "IAS"
+      ? `M${r.avgMach.toFixed(3)} / TAS ${r.avgTasCrz.toFixed(0)} / GS ${r.crzAvgGs.toFixed(0)}`
+      : `IAS ${r.avgCas.toFixed(0)} / TAS ${r.avgTasCrz.toFixed(0)} / GS ${r.crzAvgGs.toFixed(0)}`;
+    return `<td class="${cellCls}">
+      <div class="time-main">${fmtHhmm(r.totalTimeMin)} <span class="sub-min">(${r.totalTimeMin.toFixed(1)}m)</span> ${flags.join(" ")}</div>
+      <div class="diff-line ${diffCls}">vs PLN: ${fmtMmssDiff(r.diffVsPlnMin)} | AD ${r.totalAirDist.toFixed(0)}NM</div>
+      <div class="meta-line">${sub}</div>
+    </td>`;
+  }
+
+  let rowsHtml = "";
+  for (const fl of ofp.flLevels) {
+    const ri = iasMap[fl], rm = machMap[fl], rs = schedMap[fl];
+    const isPln = fl === ofp.plnFl;
+    const rgb = isaDevToRgb(ri.avgIsaDev);
+    const bg = rgbToHex(rgb), fg = textColorForBg(rgb);
+    rowsHtml += `<tr class="${isPln ? "pln-row" : ""}">
+      <td><strong>FL${fl}</strong>${isPln ? " " + badgeHtml("PLN", "b-pln") : ""}</td>
+      <td style="background:#${bg};color:#${fg};font-weight:700;">${fmtSigned(ri.avgOat, 1)}℃<br><span style="font-size:11px;">(ISA${fmtSigned(ri.avgIsaDev, 1)})</span></td>
+      <td><strong>${fmtWf(ri.crzAvgWf)}</strong><br><span class="meta-line">全区間 ${fmtWf(ri.totalAvgWf)}</span></td>
+      <td>${ri.crzGrdDist.toFixed(0)} NM<br><span class="meta-line">CLB ${ri.clbDist.toFixed(0)} / DES ${ri.desDist.toFixed(0)}</span></td>
+      ${speedCell(ri)}
+      ${speedCell(rm)}
+      ${speedCell(rs)}
+    </tr>`;
+  }
+
+  document.getElementById("flTableWrap").innerHTML = `
+    <table class="data-table">
+      <thead><tr>
+        <th>高度</th>
+        <th>巡航OAT<br>(ISA偏差)</th>
+        <th>AVG WF<br>(巡航 / 全区間)</th>
+        <th>巡航 GRD DIST<br>(CLB / DES)</th>
+        <th>IAS = ${cfg.iasKt} kt<br>FLT TIME / vs PLN</th>
+        <th>Mach = ${cfg.mach.toFixed(2)}<br>FLT TIME / vs PLN</th>
+        <th>実用 ${cfg.iasKt}kt / M${cfg.mach.toFixed(2)}<br>FLT TIME / vs PLN</th>
+      </tr></thead>
+      <tbody>${rowsHtml}</tbody>
+    </table>
+  `;
+  document.getElementById("compNote").innerHTML =
+    `※ <strong>★最短</strong>は運用限界（VMO≦${cfg.vmoKt}kt・MMO≦${cfg.mmo.toFixed(2)}）内で最短となる高度をマークアップ。薄赤バー・赤セルは制限超過の参考値です。<br>` +
+    `※ 上昇・降下区間はOFPの計画値（${fmtHhmm(ofp.plnTripMin)}・AIR DIST ${ofp.plnAirDist}NM）で自動キャリブレーションし、高度に応じたT/C・T/Dシフトを反映しています。`;
+
+  // Charts
+  renderSvgGroupedBarChart("chartTime", ofp.flLevels, [
+    { label: `IAS ${cfg.iasKt}`, color: "#3b82f6", values: ofp.flLevels.map(f => iasMap[f].totalTimeMin), warns: ofp.flLevels.map(f => iasMap[f].mmoExceeded || iasMap[f].vmoExceeded), bests: ofp.flLevels.map(f => iasMap[f].isFastestValid) },
+    { label: `M${cfg.mach.toFixed(2)}`, color: "#0f766e", values: ofp.flLevels.map(f => machMap[f].totalTimeMin), warns: ofp.flLevels.map(f => machMap[f].vmoExceeded || machMap[f].mmoExceeded), bests: ofp.flLevels.map(f => machMap[f].isFastestValid) },
+    { label: "実用", color: "#6366f1", values: ofp.flLevels.map(f => schedMap[f].totalTimeMin), warns: ofp.flLevels.map(f => schedMap[f].vmoExceeded || schedMap[f].mmoExceeded), bests: ofp.flLevels.map(f => schedMap[f].isFastestValid) }
+  ], "分", 4);
+
+  renderSvgGroupedBarChart("chartGs", ofp.flLevels, [
+    { label: `IAS ${cfg.iasKt}`, color: "#3b82f6", values: ofp.flLevels.map(f => iasMap[f].crzAvgGs), warns: ofp.flLevels.map(f => iasMap[f].mmoExceeded || iasMap[f].vmoExceeded) },
+    { label: `M${cfg.mach.toFixed(2)}`, color: "#0f766e", values: ofp.flLevels.map(f => machMap[f].crzAvgGs), warns: ofp.flLevels.map(f => machMap[f].vmoExceeded || machMap[f].mmoExceeded) },
+    { label: "実用", color: "#6366f1", values: ofp.flLevels.map(f => schedMap[f].crzAvgGs), warns: ofp.flLevels.map(f => schedMap[f].vmoExceeded || schedMap[f].mmoExceeded) }
+  ], "kt", 15);
+
+  // 3) Step CLB / Step DES Section
+  const typeLabels = {
+    single_best: "単一高度 最短（基準）",
+    global_step_best: "Step CLB/DES 全体最適（任意初期FL）",
+    from_pln_step_best: `PLN高度（FL${ofp.plnFl}）開始 Step最適`
+  };
+  let stepHtml = "";
+  for (const modeKey of ["IAS", "MACH", "SCHED"]) {
+    const profs = stepResults[modeKey] || [];
+    if (!profs.length) continue;
+    let tRows = "";
+    for (const p of profs) {
+      const faster = p.profileType !== "single_best" && p.diffVsSingleMin < -0.05;
+      let stBadge = "";
+      if (p.profileType !== "single_best") {
+        stBadge = faster
+          ? badgeHtml(`短縮可能 ${fmtMmssDiff(p.diffVsSingleMin)}`, "b-best")
+          : badgeHtml(`単一より ${fmtMmssDiff(p.diffVsSingleMin)}`, "b-neutral");
+      }
+      const segs = p.segments.map(s =>
+        `・<strong>FL${s.fl}</strong>: ${escHtml(s.startLabel)} → ${escHtml(s.endLabel)} (${s.distNm.toFixed(0)}NM / ${s.timeMin.toFixed(1)}分 / AVG GS ${s.avgGs.toFixed(0)}kt / WF ${fmtWf(s.avgWf)})`
+      ).join("<br>");
+      tRows += `<tr class="${faster ? "best-cell" : ""}">
+        <td><strong>${escHtml(typeLabels[p.profileType] || p.profileType)}</strong><br>${stBadge}</td>
+        <td><strong>${fmtHhmm(p.totalTimeMin)}</strong> (${p.totalTimeMin.toFixed(2)}分)<br>
+          <span class="meta-line">vs PLN: ${fmtMmssDiff(p.diffVsPlnMin)} | vs 単一: ${fmtMmssDiff(p.diffVsSingleMin)}</span></td>
+        <td>${p.totalAirDist.toFixed(0)} NM</td>
+        <td style="text-align:left;"><strong>${escHtml(profileSummaryText(p))}</strong><div class="seg-detail">${segs}</div></td>
+      </tr>`;
+    }
+    stepHtml += `<h3>${escHtml(profs[0].modeLabel)}</h3>
+      <div class="table-wrap"><table class="data-table">
+        <thead><tr><th style="width:22%;">パターン</th><th style="width:19%;">総FLT TIME</th><th style="width:10%;">AIR DIST</th><th>高度プロファイル・区間内訳（STEP間水平巡航 ≧ ${cfg.minStepMin}分）</th></tr></thead>
+        <tbody>${tRows}</tbody>
+      </table></div>`;
+  }
+  document.getElementById("stepWrap").innerHTML = stepHtml;
+  document.getElementById("stepNote").textContent =
+    `※ 動的計画法(DP)により全巡航ウェイポイントでの1回〜複数回Step CLB/DESを網羅探索し、遷移時間（上昇1000fpm/降下1500fpm）を除いた水平巡航時間が全区間 ${cfg.minStepMin}分以上となる厳密最適解を算出しています（1回最大幅: ${cfg.maxStepFt > 0 ? cfg.maxStepFt.toLocaleString() + "ft" : "制限なし"}）。`;
+
+  // 4) Winds & Temps Aloft ISA Gradient Table
+  const legendStops = [-15, -10, -5, 0, 5, 10, 15].map(v => {
+    const rgb = isaDevToRgb(v);
+    return `<span style="background:#${rgbToHex(rgb)};color:#${textColorForBg(rgb)};padding:3px 8px;border-radius:4px;font-weight:700;font-size:11px;">${v >= 0 ? "+" + v : v}℃</span>`;
+  }).join("");
+  document.getElementById("isaLegend").innerHTML =
+    `<strong>ISA偏差カラースケール（寒 ◀ 標準 ▶ 暖）：</strong> ${legendStops}<span style="margin-left:10px;">▲ = 圏界面(TROPO)より上（成層圏側）</span>`;
+
+  const flHeaders = ofp.flLevels.map(fl =>
+    `<th>FL${fl}<br><span style="font-weight:400;font-size:11px;">ISA ${fmtSigned(isaTempC(fl), 1)}℃</span></th>`
+  ).join("");
+
+  let wRows = "";
+  for (const [label, wdict] of [["CLIMB", ofp.climbWinds], ["DESC", ofp.descWinds]]) {
+    const keys = Object.keys(wdict).map(Number).sort((a, b) => a - b);
+    if (!keys.length) continue;
+    const pills = keys.map(flK => {
+      const [wd, ws, oat] = wdict[flK];
+      if (oat === null) return "";
+      const dev = oat - isaTempC(flK);
+      const rgb = isaDevToRgb(dev);
+      return `<span class="cd-pill" style="background:#${rgbToHex(rgb)};color:#${textColorForBg(rgb)};">FL${String(flK).padStart(3,"0")}: ${String(wd).padStart(3,"0")}/${String(ws).padStart(3,"0")} ${oat >= 0 ? "+" + oat : oat}℃ (ISA${fmtSigned(dev, 0)})</span>`;
+    }).join(" ");
+    wRows += `<tr><td class="wp-col">${label}</td><td colspan="${ofp.flLevels.length + 1}" style="text-align:left;">${pills}</td></tr>`;
+  }
+
+  for (const wp of ofp.windsWpOrder) {
+    const rec = ofp.windsAloft[wp];
+    const tropo = rec.tropo;
+    const cells = ofp.flLevels.map(fl => {
+      const [wd, ws, oat] = rec.levels[fl];
+      const dev = oat - isaTempC(fl);
+      const rgb = isaDevToRgb(dev);
+      const mark = (fl * 100 > tropo) ? ' <span title="圏界面より上(成層圏)" style="font-size:10px;">▲</span>' : "";
+      return `<td style="background:#${rgbToHex(rgb)};color:#${textColorForBg(rgb)};">
+        <div class="w-main">${String(wd).padStart(3,"0")}/${String(ws).padStart(3,"0")}${mark}</div>
+        <div class="w-sub">${oat >= 0 ? "+" + oat : oat}℃ (ISA${fmtSigned(dev, 1)})</div>
+      </td>`;
+    }).join("");
+    wRows += `<tr><td class="wp-col">${escHtml(wp)}</td>${cells}<td class="tropo-col">${tropo.toLocaleString()} ft</td></tr>`;
+  }
+
+  document.getElementById("windTableWrap").innerHTML = `
+    <table class="data-table">
+      <thead><tr><th>WP</th>${flHeaders}<th>TROPO</th></tr></thead>
+      <tbody>${wRows}</tbody>
+    </table>
+  `;
+}
+
+function downloadBlob(content, filename, mimeType) {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 1000);
+}
+
+function exportStandaloneHtml() {
+  if (!lastRunState) return;
+  const { ofp } = lastRunState;
+  const styleText = document.querySelector("style").textContent;
+  const bodyHtml = document.getElementById("resultsRoot").innerHTML;
+  const doc = `<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OFP Report - ${escHtml(ofp.flightNo)}</title><style>${styleText} #resultsRoot{display:block!important;}</style></head><body><div class="container"><div class="hero"><div><h1>✈ OFP Performance Report — ${escHtml(ofp.flightNo)} (${escHtml(ofp.dep)} → ${escHtml(ofp.arr)})</h1><div class="sub">Source: ${escHtml(ofp.sourceFile)} | Aircraft: ${escHtml(ofp.aircraft || "-")} (${escHtml(ofp.reg || "-")}) | DOF: ${escHtml(ofp.dof || "-")}</div></div></div>${bodyHtml}</div></body></html>`;
+  const stem = (ofp.sourceFile || ofp.flightNo).replace(/\.pdf$/i, "");
+  downloadBlob(doc, `${stem}_report.html`, "text/html;charset=utf-8");
+}
+
+function exportCsv() {
+  if (!lastRunState) return;
+  const { ofp, cfg, singleResults } = lastRunState;
+  const lines = [
+    ["FL","Avg_OAT_C","ISA_Dev_C","CRZ_GRD_NM","CRZ_AVG_WF_kt","TTL_AVG_WF_kt",
+     `IAS${cfg.iasKt}_Mach`,`IAS${cfg.iasKt}_TAS`,`IAS${cfg.iasKt}_CRZ_GS`,`IAS${cfg.iasKt}_AIR_DIST`,`IAS${cfg.iasKt}_FLT_MIN`,`IAS${cfg.iasKt}_NOTE`,
+     `M${cfg.mach}_IAS`,`M${cfg.mach}_TAS`,`M${cfg.mach}_CRZ_GS`,`M${cfg.mach}_AIR_DIST`,`M${cfg.mach}_FLT_MIN`,`M${cfg.mach}_NOTE`,
+     "SCHED_FLT_MIN","SCHED_NOTE"].join(",")
+  ];
+  const iasM = Object.fromEntries(singleResults.IAS.map(r => [r.fl, r]));
+  const machM = Object.fromEntries(singleResults.MACH.map(r => [r.fl, r]));
+  const schM = Object.fromEntries(singleResults.SCHED.map(r => [r.fl, r]));
+  const noteOf = r => [r.fl === ofp.plnFl ? "PLN" : "", r.isFastestValid ? "FASTEST" : "", r.vmoExceeded ? "VMO_EXCEED" : "", r.mmoExceeded ? "MMO_EXCEED" : ""].filter(Boolean).join("|");
+  for (const fl of ofp.flLevels) {
+    const ri = iasM[fl], rm = machM[fl], rs = schM[fl];
+    lines.push([
+      `FL${fl}`, ri.avgOat.toFixed(1), ri.avgIsaDev.toFixed(1), ri.crzGrdDist.toFixed(0), ri.crzAvgWf.toFixed(1), ri.totalAvgWf.toFixed(1),
+      ri.avgMach.toFixed(3), ri.avgTasCrz.toFixed(0), ri.crzAvgGs.toFixed(1), ri.totalAirDist.toFixed(0), ri.totalTimeMin.toFixed(2), noteOf(ri),
+      rm.avgCas.toFixed(0), rm.avgTasCrz.toFixed(0), rm.crzAvgGs.toFixed(1), rm.totalAirDist.toFixed(0), rm.totalTimeMin.toFixed(2), noteOf(rm),
+      rs.totalTimeMin.toFixed(2), noteOf(rs)
+    ].join(","));
+  }
+  const stem = (ofp.sourceFile || ofp.flightNo).replace(/\.pdf$/i, "");
+  downloadBlob("\uFEFF" + lines.join("\n"), `${stem}_comparison.csv`, "text/csv;charset=utf-8");
+}
+
+// Drag & drop + file picker wiring
+(function initEvents() {
+  const dz = document.getElementById("dropzone");
+  const fi = document.getElementById("fileInput");
+  const btn = document.getElementById("pickFileBtn");
+
+  btn.addEventListener("click", (e) => { e.stopPropagation(); fi.click(); });
+  dz.addEventListener("click", () => fi.click());
+  fi.addEventListener("change", (e) => {
+    if (e.target.files && e.target.files[0]) {
+      handlePdfFile(e.target.files[0]);
+      fi.value = "";
+    }
+  });
+  dz.addEventListener("dragover", (e) => { e.preventDefault(); dz.classList.add("dragover"); });
+  dz.addEventListener("dragleave", () => dz.classList.remove("dragover"));
+  dz.addEventListener("drop", (e) => {
+    e.preventDefault();
+    dz.classList.remove("dragover");
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) handlePdfFile(e.dataTransfer.files[0]);
+  });
+})();
+
+/* ============================================================================
+ * 6. PWA オフライン管理 (Service Worker) & 設定保存 & データ消去
+ * ============================================================================ */
+const SETTINGS_KEY = "ofp_analyzer_settings_v1";
+
+function saveSettings() {
+  try {
+    const data = {
+      preset: document.getElementById("presetAircraft").value,
+      ias: document.getElementById("inpIas").value,
+      mach: document.getElementById("inpMach").value,
+      vmo: document.getElementById("inpVmo").value,
+      mmo: document.getElementById("inpMmo").value,
+      minStep: document.getElementById("inpMinStep").value,
+      maxStep: document.getElementById("inpMaxStep").value
+    };
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(data));
+  } catch (_) {}
+}
+
+function loadSettings() {
+  try {
+    const raw = localStorage.getItem(SETTINGS_KEY);
+    if (!raw) return;
+    const d = JSON.parse(raw);
+    if (d.preset) document.getElementById("presetAircraft").value = d.preset;
+    if (d.ias) document.getElementById("inpIas").value = d.ias;
+    if (d.mach) document.getElementById("inpMach").value = d.mach;
+    if (d.vmo) document.getElementById("inpVmo").value = d.vmo;
+    if (d.mmo) document.getElementById("inpMmo").value = d.mmo;
+    if (d.minStep) document.getElementById("inpMinStep").value = d.minStep;
+    if (d.maxStep !== undefined) document.getElementById("inpMaxStep").value = d.maxStep;
+  } catch (_) {}
+}
+
+function clearLoadedData() {
+  currentPagesText = null;
+  currentSourceName = "";
+  lastRunState = null;
+  document.getElementById("rawText").value = "";
+  document.getElementById("resultsRoot").style.display = "none";
+  document.getElementById("summaryCards").innerHTML = "";
+  document.getElementById("flTableWrap").innerHTML = "";
+  document.getElementById("stepWrap").innerHTML = "";
+  document.getElementById("windTableWrap").innerHTML = "";
+  document.getElementById("dropTitle").textContent = "OFPのPDFファイルを選択（またはドロップ）";
+  document.getElementById("exportHtmlBtn").disabled = true;
+  document.getElementById("exportCsvBtn").disabled = true;
+  document.getElementById("clearDataBtn").disabled = true;
+  setStatus("読み込んだOFPデータおよび解析結果を端末メモリから消去しました。", "info");
+}
+
+let swRegistration = null;
+let swCacheReady = false;
+
+function updatePwaBadge(customText, cls) {
+  const el = document.getElementById("pwaStatusBadge");
+  if (!el) return;
+  if (customText) {
+    el.textContent = customText;
+    el.className = "pill-pwa " + (cls || "");
+    return;
+  }
+  if (!navigator.onLine) {
+    el.textContent = swCacheReady
+      ? "✈ オフライン稼働中（キャッシュ動作）"
+      : "✈ オフラインモード";
+    el.className = "pill-pwa offline";
+  } else if (swCacheReady) {
+    el.textContent = "✅ 機内オフライン起動準備完了";
+    el.className = "pill-pwa ready";
+  } else {
+    el.textContent = "🌐 オンライン動作中";
+    el.className = "pill-pwa";
+  }
+}
+
+function querySwCacheStatus(worker) {
+  if (!worker) return;
+  try {
+    const ch = new MessageChannel();
+    ch.port1.onmessage = (ev) => {
+      if (ev.data && ev.data.ready) {
+        swCacheReady = true;
+        updatePwaBadge();
+      }
+    };
+    worker.postMessage({ type: "GET_CACHE_STATUS" }, [ch.port2]);
+  } catch (_) {}
+}
+
+async function refreshPwaCache() {
+  if (!navigator.onLine) {
+    setStatus("オフラインのためキャッシュ更新できません。オンライン接続時に実行してください。", "err");
+    return;
+  }
+  const worker = navigator.serviceWorker && navigator.serviceWorker.controller;
+  if (!worker) {
+    if (swRegistration) await swRegistration.update();
+    setStatus("Service Worker の更新を確認しました。", "ok");
+    return;
+  }
+  setStatus("オフラインキャッシュを最新化しています...", "info");
+  try {
+    if (swRegistration) await swRegistration.update();
+    const ch = new MessageChannel();
+    ch.port1.onmessage = (ev) => {
+      if (ev.data && ev.data.ok) {
+        swCacheReady = true;
+        updatePwaBadge();
+        setStatus(`オフラインキャッシュを更新しました（${ev.data.version}）。機内モードでも起動可能です。`, "ok");
+      } else {
+        setStatus("キャッシュ更新に失敗しました: " + (ev.data && ev.data.error ? ev.data.error : "不明なエラー"), "err");
+      }
+    };
+    worker.postMessage({ type: "REFRESH_CACHE" }, [ch.port2]);
+  } catch (err) {
+    setStatus("キャッシュ更新エラー: " + err.message, "err");
+  }
+}
+
+(function initPwaAndSettings() {
+  loadSettings();
+  for (const id of ["presetAircraft", "inpIas", "inpMach", "inpVmo", "inpMmo", "inpMinStep", "inpMaxStep"]) {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener("change", saveSettings);
+  }
+
+  window.addEventListener("online", () => updatePwaBadge());
+  window.addEventListener("offline", () => updatePwaBadge());
+
+  const isSecure = window.isSecureContext || location.hostname === "localhost" || location.hostname === "127.0.0.1";
+  if ("serviceWorker" in navigator && isSecure) {
+    window.addEventListener("load", async () => {
+      try {
+        swRegistration = await navigator.serviceWorker.register("./sw.js", { scope: "./" });
+        document.getElementById("refreshPwaBtn").style.display = "inline-block";
+
+        const activeWorker = navigator.serviceWorker.controller || swRegistration.active;
+        if (activeWorker) {
+          swCacheReady = true;
+          updatePwaBadge();
+          querySwCacheStatus(activeWorker);
+        } else {
+          navigator.serviceWorker.ready.then((reg) => {
+            swCacheReady = true;
+            updatePwaBadge();
+            querySwCacheStatus(reg.active);
+          });
+        }
+      } catch (err) {
+        console.warn("SW registration failed:", err);
+        updatePwaBadge("⚠ オフライン登録不可（HTTPS確認）", "");
+      }
+    });
+  } else {
+    updatePwaBadge("ℹ HTTPS配置で機内オフライン対応", "");
+  }
+})();
+
+</script>
+</body>
+</html>
